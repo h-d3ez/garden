@@ -1,0 +1,13 @@
+{
+  "name": "liqahs-garden",
+  "private": true,
+  "scripts": {
+    "build": "node build.js",
+    "dev": "node build.js && node server/dev.js",
+    "test": "node --test tests/*.test.js"
+  },
+  "dependencies": {
+    "redis": "^4.7.0",
+    "ws": "^8.18.0"
+  }
+}
