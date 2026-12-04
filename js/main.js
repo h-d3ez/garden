@@ -33,9 +33,6 @@
     };
     const canvas = $('c');
     try { app.world = LG.world.create(canvas); } catch (e) { console.error(e); return fail('This device could not start the 3D view: ' + e.message); }
-    const audio = app.audio = LG.audio.create(store);
-    ['pointerdown', 'keydown'].forEach(n => addEventListener(n, () => audio.unlock()));
-    document.addEventListener('visibilitychange', () => audio.pause(document.hidden));
     const ui = LG.ui.create(app);
     const mp = app.mp = LG.multiplayer.create(app, ui, store);
     app.swap = swap; app.over = over;
@@ -48,7 +45,7 @@
       if (mp.isGuest()) return ui.modal('A sad day', ui.esc(text) + '<br>The host can start again.', leave);
       ui.modal('A sad day', ui.esc(text), (saved ? ui.btn('Load saved game', 'load', '', 'on') : '') + ui.btn('Start again', 'restart') + leave);
     }
-    LG.on((type, text, S, to) => { if (S !== app.state) return; mp.event(type, text, to); if (to && to !== S.player) return; if (type === 'toast') audio.play(/harvested|caught|picked|cooked|Collected|found/.test(text) ? 'good' : 'pop'); else if (type === 'say') audio.play('talk'); else if (type === 'gameover') audio.play('sad'); if (type === 'toast') ui.toast(text); else if (type === 'say') ui.say(text); else if (type === 'gameover') { app.save(); over(text); } });
+    LG.on((type, text, S, to) => { if (S !== app.state) return; mp.event(type, text, to); if (to && to !== S.player) return; if (type === 'toast') ui.toast(text); else if (type === 'say') ui.say(text); else if (type === 'gameover') { app.save(); over(text); } });
 
     function comeBack() {
       const r = LG.sim.offline(app.state);
@@ -132,7 +129,7 @@
           drive(dt);
           const anims = app.world.update(app.state, t, dt, mp.poses());
           for (const w in tags) { const r = app.world.people[w].root.position, s = app.world.screen(r.x, anims[w] === 'sleep' ? 1.5 : 2.3, r.z), el = tags[w]; el.hidden = !s.ok; el.style.transform = `translate(${s.x}px,${s.y}px) translate(-50%,-100%)`; const a = app.state.chars[w].act, words = mp.bubble(w); el.classList.toggle('talking', !!words); el.textContent = (w === 'h' ? 'Hamdhan' : 'Liqah') + (words ? ': ' + words : '') + (anims[w] === 'sleep' ? ' 💤' : anims[w] === 'hug' || anims[w] === 'kiss' ? ' 💕' : anims[w] === 'eat' ? ' 🍽️' : a && a.type === 'nap' ? ' 😵' : ''); }
-          uiT -= dt; if (uiT <= 0) { uiT = 0.35; ui.render(); audio.ambient(app.state); }
+          uiT -= dt; if (uiT <= 0) { uiT = 0.35; ui.render(); }
         }
       } catch (e) { console.error(e); fail('Something went wrong: ' + e.message + ' — reload to continue from your last save.'); return; }
       requestAnimationFrame(frame);

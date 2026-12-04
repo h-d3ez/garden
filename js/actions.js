@@ -28,23 +28,7 @@
     if (!have.length) return null;
     return have.sort((a, b) => Math.abs(LG.item(a).food - need) - Math.abs(LG.item(b).food - need))[0];
   }
-  const ingredients = S => Object.keys(S.food).filter(k => (D.crops[k] && !D.crops[k].flower || k === 'fish' || k === 'berries') && S.food[k] > 0).flatMap(k => Array(Math.min(2, S.food[k])).fill(k)).slice(0, 2);
-
-  /* Chance of a bite: best in rain and around dawn and dusk, poor in winter. */
-  function fishOdds(S) {
-    const k = LG.clock(S), wet = S.weather.type === 'rain', golden = k.hour >= 5 && k.hour < 9 || k.hour >= 17 && k.hour < 21;
-    return c(0.6 + (wet ? 0.2 : 0) + (golden ? 0.2 : 0) - (k.season === 3 ? 0.25 : 0), 0.15, 0.95);
-  }
-  /* The nearest plot that needs this job, for "water all" and "harvest all". */
-  function nextJob(S, w, type) {
-    const wants = { water: q => q.crop && !q.dead && q.water < 60, harvest: q => q.crop && !q.dead && q.growth >= D.crops[q.crop].grow }[type];
-    if (!wants) return -1;
-    const o = S.chars[other(w)].act, taken = o && o.type === type ? o.target : -1;
-    let best = -1, bd = Infinity;
-    S.plots.forEach((q, i) => { const d = LG.dist(S.chars[w], D.plotPos(i)); if (i !== taken && wants(q) && d < bd) { bd = d; best = i; } });
-    return best;
-  }
-  const carryOn = (S, w, type, extra) => { if (extra !== 'all') return; const i = nextJob(S, w, type); if (i >= 0) start(S, w, type, i, 'all'); };
+  const ingredients = S => Object.keys(S.food).filter(k => D.crops[k] && !D.crops[k].flower && S.food[k] > 0).flatMap(k => Array(Math.min(2, S.food[k])).fill(k)).slice(0, 2);
 
   const social = (def) => Object.assign({ social: true, spot: (S, w) => near(S, S.chars[other(w)]),
     check: (S, w) => partnerFree(S, w) }, def);
@@ -65,7 +49,7 @@
         const o = S.chars[other(w)]; if (o.act && o.act.type === 'eat' && o.act.stage === 'do') { together(S, w, { social: 12, joy: 4, harmony: 2, love: 1 }, 'meal', 240); R.log(S, 'Shared a meal'); } } },
     drink: { label: 'Drinking water', anim: 'eat', dur: 6, spot: () => Sp.sink, done: (S, w) => gain(S.chars[w], { thirst: 55 }) },
     cook: { label: 'Cooking', anim: 'build', dur: 35, spot: () => Sp.counter,
-      check: S => ingredients(S).length < 2 ? 'Cooking needs two ingredients' : !E.room(S, 'food') ? 'Food storage is full' : null,
+      check: S => ingredients(S).length < 2 ? 'Cooking needs two vegetables or fruits' : !E.room(S, 'food') ? 'Food storage is full' : null,
       done: (S, w) => { const ing = ingredients(S); if (ing.length < 2) return; ing.forEach(k => E.take(S, 'food', k)); E.add(S, 'food', 'meal'); chore(S, 'cook'); S.house.clean = c(S.house.clean - 4); gain(S.chars[w], { creativity: 8 }); joy(S.chars[w], 3); LG.emit(S, 'toast', NAME[w] + ' cooked a meal 🍲'); } },
     sleep: { label: 'Sleeping', anim: 'sleep', dur: Infinity, spot: (S, w) => ({ ...Sp.bed[w], face: 0 }),
       check: (S, w) => S.chars[w].energy > 90 ? NAME[w] + ' is not sleepy' : null,
@@ -83,10 +67,10 @@
       done: (S, w, i, x) => { const k = x || S.selectedSeed, p = S.plots[i]; if (!p || p.crop || !E.take(S, 'seeds', k)) return; Object.assign(p, LG.state.emptyPlot(), { crop: k, water: 45 }); gain(S.chars[w], { energy: -2, hygiene: -2 }); } },
     water: { label: 'Watering', anim: 'garden', dur: 8, spot: plotSpot,
       check: (S, w, i) => { const p = S.plots[i]; return !p || !p.crop || p.dead ? 'Nothing to water' : p.water > 92 ? 'The soil is already wet' : null; },
-      done: (S, w, i, x) => { const p = S.plots[i]; if (!p || !p.crop || p.dead) return; p.water = 100; gain(S.chars[w], { energy: -1 }); if (!S.plots.some(q => q.crop && !q.dead && q.water < 35)) chore(S, 'water'); carryOn(S, w, 'water', x); } },
+      done: (S, w, i) => { const p = S.plots[i]; if (!p || !p.crop || p.dead) return; p.water = 100; gain(S.chars[w], { energy: -1 }); if (!S.plots.some(q => q.crop && !q.dead && q.water < 35)) chore(S, 'water'); } },
     harvest: { label: 'Harvesting', anim: 'garden', dur: 8, spot: plotSpot,
       check: (S, w, i) => { const p = S.plots[i]; return !p || !p.crop || p.dead || p.growth < D.crops[p.crop].grow ? 'Not ready yet' : !E.room(S, 'food') ? 'Food storage is full' : null; },
-      done: (S, w, i, x) => { const p = S.plots[i]; if (A.harvest.check(S, w, i)) return; const k = p.crop, n = E.add(S, 'food', k, p.health > 75 ? 2 : 1); S.coins += 1; if (p.health > 40) E.add(S, 'seeds', k); S.plots[i] = LG.state.emptyPlot(); joy(S.chars[w], 3); gain(S.chars[w], { energy: -2, hygiene: -3 }); LG.emit(S, 'toast', NAME[w] + ' harvested ' + n + ' ' + D.crops[k].e); carryOn(S, w, 'harvest', x); } },
+      done: (S, w, i) => { const p = S.plots[i]; if (A.harvest.check(S, w, i)) return; const k = p.crop, n = E.add(S, 'food', k, p.health > 75 ? 2 : 1); S.coins += 1; if (p.health > 40) E.add(S, 'seeds', k); S.plots[i] = LG.state.emptyPlot(); joy(S.chars[w], 3); gain(S.chars[w], { energy: -2, hygiene: -3 }); LG.emit(S, 'toast', NAME[w] + ' harvested ' + n + ' ' + D.crops[k].e); } },
     clear: { label: 'Clearing a dead plant', anim: 'garden', dur: 8, spot: plotSpot, check: (S, w, i) => S.plots[i] && S.plots[i].dead ? null : 'Nothing to clear', done: (S, w, i) => { S.plots[i] = LG.state.emptyPlot(); gain(S.chars[w], { hygiene: -2 }); } },
     fillFeed: { label: 'Filling the feeder', anim: 'garden', dur: 8, spot: () => Sp.trough,
       check: S => S.yard.feed >= 17 ? 'The feeder is full' : !E.has(S, 'supplies', 'petfood') && !E.has(S, 'food', 'carrot') ? 'Buy pet food (or harvest carrots)' : null,
@@ -98,14 +82,6 @@
       done: (S, w, id) => { const p = pet(S, id); if (!p) return; gain(p, { clean: 80, affection: 2 }); gain(S.chars[w], { hygiene: -6 }); } },
     collect: { label: 'Collecting an egg', anim: 'garden', dur: 6, spot: (S, w, id) => { const p = pet(S, id); return p ? near(S, p, 0.8) : null; }, check: (S, w, id) => { const p = pet(S, id); return p && p.hasEgg ? (E.room(S, 'food') ? null : 'Food storage is full') : 'No egg yet'; },
       done: (S, w, id) => { const p = pet(S, id); if (p && p.hasEgg && E.add(S, 'food', 'egg')) { p.hasEgg = false; LG.emit(S, 'toast', 'Collected an egg 🥚'); } } },
-
-    fish: { label: 'Fishing', anim: 'fish', dur: 45, spot: (S, w) => { const s = Sp.fishing[w]; return { ...s, face: Math.atan2(D.lake.x - s.x, D.lake.z - s.z) }; },
-      check: (S, w) => S.weather.type === 'storm' ? 'Too stormy to fish' : S.chars[w].energy < 12 ? 'Too tired to fish' : !E.room(S, 'food') ? 'Food storage is full' : null,
-      tick: (S, w, m) => { joy(S.chars[w], m * 0.1); gain(S.chars[w], { energy: -m * 0.03 }); },
-      done: (S, w) => { if (LG.rand(S) >= fishOdds(S)) { LG.emit(S, 'toast', 'Nothing was biting for ' + NAME[w]); return; } const n = E.add(S, 'food', 'fish', LG.rand(S) < 0.25 ? 2 : 1); joy(S.chars[w], 5); LG.emit(S, 'toast', NAME[w] + ' caught ' + n + ' 🐟'); } },
-    forage: { label: 'Picking berries', anim: 'garden', dur: 12, spot: (S, w, i) => { const b = D.bushes[i]; return b ? { x: b.sx, z: b.sz, face: Math.atan2(b.x - b.sx, b.z - b.sz) } : null; },
-      check: (S, w, i) => !D.bushes[i] ? 'No such bush' : LG.clock(S).season === 3 ? 'The bushes are bare in winter' : S.time < S.bushes[i] ? 'The berries are still growing back' : !E.room(S, 'food') ? 'Food storage is full' : null,
-      done: (S, w, i) => { if (A.forage.check(S, w, i)) return; const n = E.add(S, 'food', 'berries', 3); S.bushes[i] = S.time + 1440; joy(S.chars[w], 3); gain(S.chars[w], { energy: -2, hygiene: -2 }); LG.emit(S, 'toast', NAME[w] + ' picked ' + n + ' 🫐'); } },
 
     talk: social({ label: 'Chatting', anim: 'talk', dur: 25,
       begin: S => { if (S.coop) return LG.emit(S, 'toast', 'Chatting together. Use 💬 to type.'); const b = other(S.player); LG.emit(S, 'say', NAME[b] + ': “' + R.line(S, b) + '”'); },
@@ -208,5 +184,5 @@
       if (p.act === a) p.act = null;
     }
   }
-  LG.actions = { defs: A, start, stop, update, bestFood, ingredients, nextJob, fishOdds, NAME, other };
+  LG.actions = { defs: A, start, stop, update, bestFood, ingredients, NAME, other };
 })(globalThis.LG = globalThis.LG || {});

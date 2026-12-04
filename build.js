@@ -14,5 +14,4 @@ if (relay) {
 fs.mkdirSync(path.join(__dirname, 'dist'), { recursive: true });
 for (const f of ['index.html', 'liqahs-garden.html']) fs.writeFileSync(path.join(__dirname, 'dist', f), html);
 const head = html.match(/<title>[\s\S]*?<\/style>/)[0], body = html.match(/<body>([\s\S]*)<\/body>/)[1];
-// page.html is for sandboxed previews that block WebSockets, so it offers two-tab rooms only
-fs.writeFileSync(path.join(__dirname, 'dist/page.html'), (head + body).replace("'__LG_RELAY_URL__'", "'none'"));
+fs.writeFileSync(path.join(__dirname, 'dist/page.html'), head + body);

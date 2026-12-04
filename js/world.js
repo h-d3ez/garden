@@ -67,11 +67,7 @@
     /* lake */
     const waterM = new THREE.MeshPhongMaterial({ color: 0x4fb4d8, shininess: 90, transparent: true, opacity: 0.9 });
     const shore = part(sc, cyl(D.lake.r + 0.55, D.lake.r + 0.55, 0.04, 44), 0xe5d3a0, D.lake.x, 0.01, D.lake.z); shore.castShadow = false;
-    const lakeMesh = part(sc, cyl(D.lake.r, D.lake.r, 0.05, 44), waterM, D.lake.x, 0.035, D.lake.z); lakeMesh.castShadow = false; lakeMesh.userData = { kind: 'lake' };
-    Object.values(D.spots.fishing).forEach(s => { const a = Math.atan2(D.lake.x - s.x, D.lake.z - s.z); part(sc, box(0.7, 0.08, 1.5), 0xb9824f, s.x + Math.sin(a) * 0.5, 0.07, s.z + Math.cos(a) * 0.5).rotation.y = a; });
-    const bushObjs = D.bushes.map((b, i) => { const g = group(sc, b.x, 0, b.z); [[0, 0.32, 0, 0.45], [0.3, 0.24, 0.15, 0.3], [-0.3, 0.26, -0.1, 0.32]].forEach(([x, y, z, r]) => part(g, sph(r, 10, 8), 0x3f8f4e, x, y, z));
-      const fruit = group(g); for (let k = 0; k < 11; k++) { const a = k * 2.4; part(fruit, sph(0.065, 8, 6), 0x5b4bb5, Math.cos(a) * 0.4, 0.28 + (k % 4) * 0.13, Math.sin(a) * 0.4); }
-      g.userData = { kind: 'bush', i }; return { g, fruit }; });
+    part(sc, cyl(D.lake.r, D.lake.r, 0.05, 44), waterM, D.lake.x, 0.035, D.lake.z).castShadow = false;
     for (let i = 0; i < 7; i++) part(sc, cyl(0.28, 0.28, 0.02, 10), 0x4f9a55, D.lake.x + Math.cos(i * 2.3) * (1 + i * 0.45), 0.075, D.lake.z + Math.sin(i * 2.3) * (1 + i * 0.45));
     const ducks = [0, 1].map(i => { const d = C.animal('duck'); d.egg.visible = false; sc.add(d.root); d.root.scale.setScalar(0.85); return d; });
     flat(7.4, 9, 2.8, 2, 0xe8605a, 0.05); flat(7.4, 9, 2.8, 0.35, 0xffffff, 0.065); part(sc, box(0.45, 0.3, 0.35), 0xb9824f, 7.4, 0.2, 9);
@@ -165,7 +161,7 @@
     const ray = new THREE.Raycaster(), v2 = new THREE.Vector2(), plane = new THREE.Plane(new THREE.Vector3(0, 1, 0), 0), hit = new THREE.Vector3();
     function pick(x, y) {
       v2.set(x / innerWidth * 2 - 1, -(y / innerHeight) * 2 + 1); ray.setFromCamera(v2, cam);
-      const list = [people.h.root, people.l.root, ...[...petObjs.values()].map(o => o.root), ...plotObjs.map(o => o.g), ...Object.values(furn), trough, bowl, lakeMesh, ...bushObjs.map(o => o.g)];
+      const list = [people.h.root, people.l.root, ...[...petObjs.values()].map(o => o.root), ...plotObjs.map(o => o.g), ...Object.values(furn), trough, bowl];
       const hits = ray.intersectObjects(list, true);
       if (hits.length) { let o = hits[0].object; while (o && !(o.userData && o.userData.kind)) o = o.parent; if (o) return o.userData; }
       return ray.ray.intersectPlane(plane, hit) ? { kind: 'ground', x: hit.x, z: hit.z } : null;
@@ -203,12 +199,6 @@
       const alive = new Set(S.pets.map(p => p.id));
       for (const [id, o] of petObjs) if (!alive.has(id) || o.type !== (S.pets.find(p => p.id === id) || {}).type) { sc.remove(o.root); petObjs.delete(id); }
       S.pets.forEach(p => { let o = petObjs.get(p.id); if (!o) { o = C.animal(p.type); o.type = p.type; o.root.userData = { kind: 'pet', id: p.id }; sc.add(o.root); petObjs.set(p.id, o); } C.animateAnimal(o, p, t, dt); });
-      bushObjs.forEach((o, i) => o.fruit.visible = season !== 3 && S.time >= S.bushes[i]);
-      /* purely visual: keep bodies from standing inside one another */
-      const apart = (a, b, min) => { let dx = b.x - a.x, dz = b.z - a.z, d = Math.hypot(dx, dz); if (d >= min) return; if (d < 0.01) { dx = 1; dz = 0; d = 1; } const push = (min - Math.min(d, min)) / 2; a.x -= dx / d * push; a.z -= dz / d * push; b.x += dx / d * push; b.z += dz / d * push; };
-      const list = [...petObjs.values()].map(o => o.root.position);
-      for (let i = 0; i < list.length; i++) for (let j = i + 1; j < list.length; j++) apart(list[i], list[j], 0.62);
-      if (anims.h === 'idle' && anims.l === 'idle') apart(people.h.root.position, people.l.root.position, 0.62);
       const me = S.chars[S.player], a = me.act, mine = people[S.player].root;
       ring.material.color.setHex(S.player === 'l' ? 0xec6a8f : 0x4a90d9);
       ring.position.x = mine.position.x; ring.position.z = mine.position.z; ring.visible = !(a && (a.type === 'sleep' || a.type === 'bathe') && a.stage === 'do');

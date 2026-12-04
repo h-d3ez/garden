@@ -149,13 +149,3 @@ test('Redis bus links two server instances (with a stand-in Redis)', () => {
   A.message(JSON.stringify({ from: 'aaaaaaaa', t: 'x' })); assert.equal(b.length, 2); assert.equal(a.length, 1);
   B.close(); A.message(JSON.stringify({ from: 'aaaaaaaa', t: 'y' })); assert.equal(b.length, 2);
 });
-
-test('a guest may use the new jobs, and bad requests are refused', () => {
-  const S = LG.state.create('normal', 5); S.coop = true;
-  assert.ok(LG.net.exec(S, 'l', 'action', { type: 'forage', target: 0 }).ok);
-  assert.ok(LG.net.exec(S, 'l', 'action', { type: 'fish' }).ok);
-  for (const bad of [99, -1, '0', 'length', '__proto__']) assert.equal(LG.net.exec(S, 'l', 'action', { type: 'forage', target: bad }).ok, false, String(bad));
-  S.plots[0] = { crop: 'carrot', growth: 0, water: 5, health: 100, dead: false };
-  assert.ok(LG.net.exec(S, 'l', 'action', { type: 'water', target: 0, extra: 'all' }).ok); assert.equal(S.chars.l.act.extra, 'all');
-  S.food.carrot = 30; assert.ok(LG.net.exec(S, 'l', 'sellExtras').ok); assert.equal(S.food.carrot, 6);
-});

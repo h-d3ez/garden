@@ -39,7 +39,6 @@ nav button{flex:1;max-width:110px;font:inherit;font-size:.72rem;color:var(--ink)
 nav button span{display:block;font-size:1.25rem}nav button.on{border-top-color:var(--acc);background:color-mix(in srgb,var(--acc) 14%,transparent)}
 .chip{flex:none;font:inherit;border:2px solid var(--line);background:var(--card);color:var(--ink);border-radius:12px;padding:7px 11px;cursor:pointer}
 .chip.on{border-color:var(--acc);background:color-mix(in srgb,var(--acc) 22%,var(--card))}
-.chip.tip{border-color:var(--gold);background:color-mix(in srgb,var(--gold) 30%,var(--card))}
 .chip.danger{background:var(--bad);border-color:var(--bad);color:#fff}
 .chip.mini{padding:2px 8px;font-size:.8rem;border-radius:9px;margin-left:3px}
 .chip[aria-disabled="true"]{opacity:.45}
@@ -110,9 +109,7 @@ section{border-top:1px solid var(--line);padding:9px 0 4px;margin-top:8px}
     meal:    { e: '🍲', n: 'Home-cooked meal', sell: 30, food: 55, joy: 12, thirst: 8 },
     bread:   { e: '🍞', n: 'Bread',            sell: 3,  food: 25, joy: 1,  thirst: -3, cost: 8 },
     egg:     { e: '🥚', n: 'Egg',              sell: 9,  food: 18, joy: 2,  thirst: 0 },
-    petfood: { e: '🦴', n: 'Pet food',         sell: 2,  cost: 4 },
-    fish:    { e: '🐟', n: 'Fresh fish',       sell: 14, food: 28, joy: 4,  thirst: 0 },
-    berries: { e: '🫐', n: 'Wild berries',     sell: 5,  food: 12, joy: 6,  thirst: 6 }
+    petfood: { e: '🦴', n: 'Pet food',         sell: 2,  cost: 4 }
   };
   const pets = {
     cat:     { e: '🐱', n: 'Kitty',   cost: 40, col: 0xf0a050 },
@@ -181,14 +178,11 @@ section{border-top:1px solid var(--line);padding:9px 0 4px;margin-top:8px}
     tidy:    { x: -6,    z: -5.2,  face: 0 },
     trough:  { x: -12,   z: 6.2,   face: Math.PI },
     water:   { x: -8,    z: 6.2,   face: Math.PI },
-    picnic:  { h: { x: 6.6, z: 9 }, l: { x: 8.2, z: 9 } },
-    fishing: { h: { x: 11.6, z: 6.2 }, l: { x: 10.2, z: 8 } }
+    picnic:  { h: { x: 6.6, z: 9 }, l: { x: 8.2, z: 9 } }
   };
   const petYard = { x0: -17, x1: -4, z0: 3, z1: 13, gate: [-11.5, -9.5] };
   const lake = { x: 15, z: 10, r: 4.5 };
   const trees = [[-19,-15],[-16,-12],[-19,-6],[-18,0],[-20,9],[-17,16],[-9,16],[-1,16],[5,15],[19,-15],[15,-13],[19,-6],[18,0],[9,-15],[3,-16],[20,17]];
-  /* wild berry bushes at the edge of the woods: where they grow and where a picker stands */
-  const bushes = [{ x: -15.2, z: -1.3, sx: -14.3, sz: -1.3 }, { x: -16.8, z: -3.8, sx: -15.9, sz: -3.8 }, { x: -3.2, z: 14.9, sx: -3.2, sz: 14 }, { x: 1.6, z: 14.6, sx: 1.6, sz: 13.7 }];
   const fences = []; // [x0,z0,x1,z1]
   const P = petYard;
   fences.push([P.x0, P.z0, P.gate[0], P.z0], [P.gate[1], P.z0, P.x1, P.z0], [P.x0, P.z1, P.x1, P.z1], [P.x0, P.z0, P.x0, P.z1], [P.x1, P.z0, P.x1, P.z1]);
@@ -202,7 +196,7 @@ section{border-top:1px solid var(--line);padding:9px 0 4px;margin-top:8px}
     picnic: { n: 'Lakeside',    x: 10,  z: 9,    r: 14 }
   };
 
-  LG.data = { crops, goods, pets, difficulty, seasons, weather, bounds, rooms, walls, furniture, spots, petYard, lake, trees, bushes, fences, plotPos, places, MAX_PLOTS, START_PLOTS,
+  LG.data = { crops, goods, pets, difficulty, seasons, weather, bounds, rooms, walls, furniture, spots, petYard, lake, trees, fences, plotPos, places, MAX_PLOTS, START_PLOTS,
     DAYS_PER_SEASON: 7, MIN_PER_SEC: 1.5, MAX_PETS: 10 };
   LG.item = k => crops[k] || goods[k];
 })(globalThis.LG = globalThis.LG || {});
@@ -249,11 +243,10 @@ section{border-top:1px solid var(--line);padding:9px 0 4px;margin-top:8px}
       time: 420, weather: { type: 'sunny', left: 240 }, coins: 40,
       chars: { h: character(-6, -2.5), l: character(-9.8, -11.2) },
       rel: { love: 55, affection: 55, trust: 60, harmony: 70, argument: false, apartFor: 0, memories: [], log: [], cool: {}, recent: [] },
-      food: zero({ ...D.crops, meal: 0, bread: 0, egg: 0, fish: 0, berries: 0 }, { bread: 3, meal: 1 }),
+      food: zero({ ...D.crops, meal: 0, bread: 0, egg: 0 }, { bread: 3, meal: 1 }),
       seeds: zero(D.crops, { carrot: 4, tomato: 2, sunflower: 1, potato: 1 }),
       supplies: { petfood: 4 },
       plots: Array.from({ length: D.START_PLOTS }, () => emptyPlot()),
-      bushes: D.bushes.map(() => 0), // game time at which each bush is ripe again
       pets: [], nextPet: 1, yard: { feed: 0, water: 60 },
       house: { clean: 90 },
       chores: { day: 1, done: {}, last: null },
@@ -278,7 +271,7 @@ section{border-top:1px solid var(--line);padding:9px 0 4px;margin-top:8px}
   }
   const count = v => Number.isFinite(v) ? Math.max(0, Math.min(999999, Math.floor(v))) : 0;
 
-  /* options.live keeps running activities (saves and multiplayer snapshots) */
+  /* options.live keeps running activities (used for multiplayer snapshots) */
   function validate(raw, options = {}) {
     if (!raw || typeof raw !== 'object' || raw.version !== VERSION || !raw.chars || !Array.isArray(raw.plots)) throw new Error('Not a Liqah’s Garden save');
     const tpl = create('normal', 1), S = conform(tpl, raw), c = LG.clamp;
@@ -292,7 +285,7 @@ section{border-top:1px solid var(--line);padding:9px 0 4px;margin-top:8px}
       const p = S.chars[id];
       for (const k of ['hunger', 'thirst', 'energy', 'hygiene', 'social', 'happiness', 'health', 'creativity']) p[k] = c(p[k]);
       p.x = c(p.x, D.bounds.x0, D.bounds.x1); p.z = c(p.z, D.bounds.z0, D.bounds.z1);
-      p.act = options.live ? liveAct(raw.chars[id] && raw.chars[id].act) : null;
+      p.act = options.live ? liveAct(raw.chars[id] && raw.chars[id].act) : null; // saved games restart activities cleanly
     }
     for (const k of ['love', 'affection', 'trust', 'harmony']) S.rel[k] = c(S.rel[k]);
     S.rel.memories = S.rel.memories.filter(m => m && typeof m.t === 'string').slice(-60);
@@ -308,7 +301,6 @@ section{border-top:1px solid var(--line);padding:9px 0 4px;margin-top:8px}
     if (!D.crops[S.selectedSeed]) S.selectedSeed = 'carrot';
     S.yard.feed = c(S.yard.feed, 0, 20); S.yard.water = c(S.yard.water);
     S.house.clean = c(S.house.clean);
-    S.bushes = D.bushes.map((_, i) => Number.isFinite(S.bushes[i]) ? Math.max(0, S.bushes[i]) : 0);
     if (S.gameOver && typeof S.gameOver !== 'string') S.gameOver = null;
     return S;
   }
@@ -347,7 +339,7 @@ section{border-top:1px solid var(--line);padding:9px 0 4px;margin-top:8px}
   }
 
   const serialize = S => { S.savedAt = Date.now(); return JSON.stringify(S, (k, v) => k === 'quiet' || k === 'offline' || k === 'coop' ? undefined : v); };
-  const parse = text => validate(JSON.parse(text), { live: true }); // a loaded game carries on with whatever each was doing
+  const parse = text => validate(JSON.parse(text));
 
   /* Pick which of the two you play; the other one is run by the AI from then on. */
   function choose(S, who) {
@@ -433,8 +425,7 @@ section{border-top:1px solid var(--line);padding:9px 0 4px;margin-top:8px}
     const start = s[1] * cols + s[0], goal = g[1] * cols + g[0];
     const end = blocked(to.x, to.z) ? { x: wx(g[0]), z: wz(g[1]) } : { x: to.x, z: to.z };
     if (clear(from, end)) return [end];
-    /* Float64 and a visited set: with rounded costs a node could look improvable forever and flood the queue */
-    const done = new Uint8Array(cols * rows), cost = new Float64Array(cols * rows).fill(Infinity), prev = new Int32Array(cols * rows).fill(-1), heap = [];
+    const cost = new Float32Array(cols * rows).fill(Infinity), prev = new Int32Array(cols * rows).fill(-1), heap = [];
     const push = (f, n) => { heap.push([f, n]); let i = heap.length - 1; while (i) { const p = (i - 1) >> 1; if (heap[p][0] <= f) break; [heap[i], heap[p]] = [heap[p], heap[i]]; i = p; } };
     const pop = () => { const top = heap[0], last = heap.pop(); if (heap.length) { heap[0] = last; let i = 0; for (;;) { let l = i * 2 + 1, m = i; if (l < heap.length && heap[l][0] < heap[m][0]) m = l; if (l + 1 < heap.length && heap[l + 1][0] < heap[m][0]) m = l + 1; if (m === i) break; [heap[i], heap[m]] = [heap[m], heap[i]]; i = m; } } return top; };
     const h = n => Math.hypot(n % cols - g[0], Math.floor(n / cols) - g[1]);
@@ -442,13 +433,11 @@ section{border-top:1px solid var(--line);padding:9px 0 4px;margin-top:8px}
     while (heap.length) {
       const n = pop()[1];
       if (n === goal) break;
-      if (done[n]) continue;
-      done[n] = 1;
       const x = n % cols, y = (n / cols) | 0;
       for (let b = -1; b <= 1; b++) for (let a = -1; a <= 1; a++) {
         if (!a && !b) continue;
         const nx = x + a, ny = y + b;
-        if (nx < 0 || ny < 0 || nx >= cols || ny >= rows || grid[ny * cols + nx] || done[ny * cols + nx]) continue;
+        if (nx < 0 || ny < 0 || nx >= cols || ny >= rows || grid[ny * cols + nx]) continue;
         if (a && b && (grid[y * cols + nx] || grid[ny * cols + x])) continue;
         const m = ny * cols + nx, c = cost[n] + (a && b ? 1.414 : 1);
         if (c < cost[m]) { cost[m] = c; prev[m] = n; push(c + h(m), m); }
@@ -523,13 +512,6 @@ section{border-top:1px solid var(--line);padding:9px 0 4px;margin-top:8px}
     if (!it || (bag !== 'food' && bag !== 'supplies') || !take(S, bag, k)) return no('Nothing to sell');
     S.coins += it.sell; return ok('Sold ' + it.e + ' for 🪙' + it.sell);
   }
-  /* Sell everything above a sensible reserve of each food, so a full basket never stalls the garden. */
-  function sellExtras(S, keep = 6) {
-    let coins = 0, items = 0;
-    for (const k in S.food) { const n = S.food[k] - keep; if (n > 0 && take(S, 'food', k, n)) { coins += n * LG.item(k).sell; items += n; } }
-    if (!items) return no('Nothing spare to sell (' + keep + ' of each is kept)');
-    S.coins += coins; return ok('Sold ' + items + ' spare items for 🪙' + coins);
-  }
   /* Safety net so a broke player is never permanently stuck. Once per day. */
   function aid(S) {
     const day = LG.clock(S).day;
@@ -541,7 +523,7 @@ section{border-top:1px solid var(--line);padding:9px 0 4px;margin-top:8px}
     LG.emit(S, 'toast', noSeeds ? 'A neighbour left bread and carrot seeds at the door.' : 'A neighbour left some bread at the door.');
     return true;
   }
-  LG.economy = { CAP, total, room, has, add, take, buy, sell, sellExtras, plotCost, aid };
+  LG.economy = { CAP, total, room, has, add, take, buy, sell, plotCost, aid };
 })(globalThis.LG = globalThis.LG || {});
 </script>
 <script>
@@ -657,23 +639,7 @@ section{border-top:1px solid var(--line);padding:9px 0 4px;margin-top:8px}
     if (!have.length) return null;
     return have.sort((a, b) => Math.abs(LG.item(a).food - need) - Math.abs(LG.item(b).food - need))[0];
   }
-  const ingredients = S => Object.keys(S.food).filter(k => (D.crops[k] && !D.crops[k].flower || k === 'fish' || k === 'berries') && S.food[k] > 0).flatMap(k => Array(Math.min(2, S.food[k])).fill(k)).slice(0, 2);
-
-  /* Chance of a bite: best in rain and around dawn and dusk, poor in winter. */
-  function fishOdds(S) {
-    const k = LG.clock(S), wet = S.weather.type === 'rain', golden = k.hour >= 5 && k.hour < 9 || k.hour >= 17 && k.hour < 21;
-    return c(0.6 + (wet ? 0.2 : 0) + (golden ? 0.2 : 0) - (k.season === 3 ? 0.25 : 0), 0.15, 0.95);
-  }
-  /* The nearest plot that needs this job, for "water all" and "harvest all". */
-  function nextJob(S, w, type) {
-    const wants = { water: q => q.crop && !q.dead && q.water < 60, harvest: q => q.crop && !q.dead && q.growth >= D.crops[q.crop].grow }[type];
-    if (!wants) return -1;
-    const o = S.chars[other(w)].act, taken = o && o.type === type ? o.target : -1;
-    let best = -1, bd = Infinity;
-    S.plots.forEach((q, i) => { const d = LG.dist(S.chars[w], D.plotPos(i)); if (i !== taken && wants(q) && d < bd) { bd = d; best = i; } });
-    return best;
-  }
-  const carryOn = (S, w, type, extra) => { if (extra !== 'all') return; const i = nextJob(S, w, type); if (i >= 0) start(S, w, type, i, 'all'); };
+  const ingredients = S => Object.keys(S.food).filter(k => D.crops[k] && !D.crops[k].flower && S.food[k] > 0).flatMap(k => Array(Math.min(2, S.food[k])).fill(k)).slice(0, 2);
 
   const social = (def) => Object.assign({ social: true, spot: (S, w) => near(S, S.chars[other(w)]),
     check: (S, w) => partnerFree(S, w) }, def);
@@ -694,7 +660,7 @@ section{border-top:1px solid var(--line);padding:9px 0 4px;margin-top:8px}
         const o = S.chars[other(w)]; if (o.act && o.act.type === 'eat' && o.act.stage === 'do') { together(S, w, { social: 12, joy: 4, harmony: 2, love: 1 }, 'meal', 240); R.log(S, 'Shared a meal'); } } },
     drink: { label: 'Drinking water', anim: 'eat', dur: 6, spot: () => Sp.sink, done: (S, w) => gain(S.chars[w], { thirst: 55 }) },
     cook: { label: 'Cooking', anim: 'build', dur: 35, spot: () => Sp.counter,
-      check: S => ingredients(S).length < 2 ? 'Cooking needs two ingredients' : !E.room(S, 'food') ? 'Food storage is full' : null,
+      check: S => ingredients(S).length < 2 ? 'Cooking needs two vegetables or fruits' : !E.room(S, 'food') ? 'Food storage is full' : null,
       done: (S, w) => { const ing = ingredients(S); if (ing.length < 2) return; ing.forEach(k => E.take(S, 'food', k)); E.add(S, 'food', 'meal'); chore(S, 'cook'); S.house.clean = c(S.house.clean - 4); gain(S.chars[w], { creativity: 8 }); joy(S.chars[w], 3); LG.emit(S, 'toast', NAME[w] + ' cooked a meal 🍲'); } },
     sleep: { label: 'Sleeping', anim: 'sleep', dur: Infinity, spot: (S, w) => ({ ...Sp.bed[w], face: 0 }),
       check: (S, w) => S.chars[w].energy > 90 ? NAME[w] + ' is not sleepy' : null,
@@ -712,10 +678,10 @@ section{border-top:1px solid var(--line);padding:9px 0 4px;margin-top:8px}
       done: (S, w, i, x) => { const k = x || S.selectedSeed, p = S.plots[i]; if (!p || p.crop || !E.take(S, 'seeds', k)) return; Object.assign(p, LG.state.emptyPlot(), { crop: k, water: 45 }); gain(S.chars[w], { energy: -2, hygiene: -2 }); } },
     water: { label: 'Watering', anim: 'garden', dur: 8, spot: plotSpot,
       check: (S, w, i) => { const p = S.plots[i]; return !p || !p.crop || p.dead ? 'Nothing to water' : p.water > 92 ? 'The soil is already wet' : null; },
-      done: (S, w, i, x) => { const p = S.plots[i]; if (!p || !p.crop || p.dead) return; p.water = 100; gain(S.chars[w], { energy: -1 }); if (!S.plots.some(q => q.crop && !q.dead && q.water < 35)) chore(S, 'water'); carryOn(S, w, 'water', x); } },
+      done: (S, w, i) => { const p = S.plots[i]; if (!p || !p.crop || p.dead) return; p.water = 100; gain(S.chars[w], { energy: -1 }); if (!S.plots.some(q => q.crop && !q.dead && q.water < 35)) chore(S, 'water'); } },
     harvest: { label: 'Harvesting', anim: 'garden', dur: 8, spot: plotSpot,
       check: (S, w, i) => { const p = S.plots[i]; return !p || !p.crop || p.dead || p.growth < D.crops[p.crop].grow ? 'Not ready yet' : !E.room(S, 'food') ? 'Food storage is full' : null; },
-      done: (S, w, i, x) => { const p = S.plots[i]; if (A.harvest.check(S, w, i)) return; const k = p.crop, n = E.add(S, 'food', k, p.health > 75 ? 2 : 1); S.coins += 1; if (p.health > 40) E.add(S, 'seeds', k); S.plots[i] = LG.state.emptyPlot(); joy(S.chars[w], 3); gain(S.chars[w], { energy: -2, hygiene: -3 }); LG.emit(S, 'toast', NAME[w] + ' harvested ' + n + ' ' + D.crops[k].e); carryOn(S, w, 'harvest', x); } },
+      done: (S, w, i) => { const p = S.plots[i]; if (A.harvest.check(S, w, i)) return; const k = p.crop, n = E.add(S, 'food', k, p.health > 75 ? 2 : 1); S.coins += 1; if (p.health > 40) E.add(S, 'seeds', k); S.plots[i] = LG.state.emptyPlot(); joy(S.chars[w], 3); gain(S.chars[w], { energy: -2, hygiene: -3 }); LG.emit(S, 'toast', NAME[w] + ' harvested ' + n + ' ' + D.crops[k].e); } },
     clear: { label: 'Clearing a dead plant', anim: 'garden', dur: 8, spot: plotSpot, check: (S, w, i) => S.plots[i] && S.plots[i].dead ? null : 'Nothing to clear', done: (S, w, i) => { S.plots[i] = LG.state.emptyPlot(); gain(S.chars[w], { hygiene: -2 }); } },
     fillFeed: { label: 'Filling the feeder', anim: 'garden', dur: 8, spot: () => Sp.trough,
       check: S => S.yard.feed >= 17 ? 'The feeder is full' : !E.has(S, 'supplies', 'petfood') && !E.has(S, 'food', 'carrot') ? 'Buy pet food (or harvest carrots)' : null,
@@ -727,14 +693,6 @@ section{border-top:1px solid var(--line);padding:9px 0 4px;margin-top:8px}
       done: (S, w, id) => { const p = pet(S, id); if (!p) return; gain(p, { clean: 80, affection: 2 }); gain(S.chars[w], { hygiene: -6 }); } },
     collect: { label: 'Collecting an egg', anim: 'garden', dur: 6, spot: (S, w, id) => { const p = pet(S, id); return p ? near(S, p, 0.8) : null; }, check: (S, w, id) => { const p = pet(S, id); return p && p.hasEgg ? (E.room(S, 'food') ? null : 'Food storage is full') : 'No egg yet'; },
       done: (S, w, id) => { const p = pet(S, id); if (p && p.hasEgg && E.add(S, 'food', 'egg')) { p.hasEgg = false; LG.emit(S, 'toast', 'Collected an egg 🥚'); } } },
-
-    fish: { label: 'Fishing', anim: 'fish', dur: 45, spot: (S, w) => { const s = Sp.fishing[w]; return { ...s, face: Math.atan2(D.lake.x - s.x, D.lake.z - s.z) }; },
-      check: (S, w) => S.weather.type === 'storm' ? 'Too stormy to fish' : S.chars[w].energy < 12 ? 'Too tired to fish' : !E.room(S, 'food') ? 'Food storage is full' : null,
-      tick: (S, w, m) => { joy(S.chars[w], m * 0.1); gain(S.chars[w], { energy: -m * 0.03 }); },
-      done: (S, w) => { if (LG.rand(S) >= fishOdds(S)) { LG.emit(S, 'toast', 'Nothing was biting for ' + NAME[w]); return; } const n = E.add(S, 'food', 'fish', LG.rand(S) < 0.25 ? 2 : 1); joy(S.chars[w], 5); LG.emit(S, 'toast', NAME[w] + ' caught ' + n + ' 🐟'); } },
-    forage: { label: 'Picking berries', anim: 'garden', dur: 12, spot: (S, w, i) => { const b = D.bushes[i]; return b ? { x: b.sx, z: b.sz, face: Math.atan2(b.x - b.sx, b.z - b.sz) } : null; },
-      check: (S, w, i) => !D.bushes[i] ? 'No such bush' : LG.clock(S).season === 3 ? 'The bushes are bare in winter' : S.time < S.bushes[i] ? 'The berries are still growing back' : !E.room(S, 'food') ? 'Food storage is full' : null,
-      done: (S, w, i) => { if (A.forage.check(S, w, i)) return; const n = E.add(S, 'food', 'berries', 3); S.bushes[i] = S.time + 1440; joy(S.chars[w], 3); gain(S.chars[w], { energy: -2, hygiene: -2 }); LG.emit(S, 'toast', NAME[w] + ' picked ' + n + ' 🫐'); } },
 
     talk: social({ label: 'Chatting', anim: 'talk', dur: 25,
       begin: S => { if (S.coop) return LG.emit(S, 'toast', 'Chatting together. Use 💬 to type.'); const b = other(S.player); LG.emit(S, 'say', NAME[b] + ': “' + R.line(S, b) + '”'); },
@@ -837,7 +795,7 @@ section{border-top:1px solid var(--line);padding:9px 0 4px;margin-top:8px}
       if (p.act === a) p.act = null;
     }
   }
-  LG.actions = { defs: A, start, stop, update, bestFood, ingredients, nextJob, fishOdds, NAME, other };
+  LG.actions = { defs: A, start, stop, update, bestFood, ingredients, NAME, other };
 })(globalThis.LG = globalThis.LG || {});
 </script>
 <script>
@@ -889,11 +847,6 @@ section{border-top:1px solid var(--line);padding:9px 0 4px;margin-top:8px}
           if (q.happiness < 50) add(26 + (50 - q.happiness) * 0.4, q.name + ' wants to play', 'playPet', q.id);
         });
       }
-      if (Object.keys(S.food).reduce((n, k) => n + (LG.item(k).flower ? 0 : S.food[k]), 0) < 8) {
-        const i = S.bushes.findIndex((t, n) => !A.defs.forage.check(S, who, n));
-        if (i >= 0) add(31, 'I’ll pick some berries', 'forage', i);
-        if (c.hour >= 6 && c.hour < 20) add(28, 'Maybe the fish are biting', 'fish');
-      }
       if (S.house.clean < 65) add(25 + (65 - S.house.clean) * 0.7, 'The house is getting messy', 'clean');
       if (c.hour >= 17 && c.hour < 20 && S.food.meal < 2 && A.ingredients(S).length === 2) add(30, 'Time to make dinner', 'cook');
     }
@@ -904,8 +857,6 @@ section{border-top:1px solid var(--line);padding:9px 0 4px;margin-top:8px}
       if (since > 240) {
         if (!S.rel.argument && (p.social < 55 || h.happiness < 35)) add(36 + urgency(p.social, 55) * 30, h.happiness < 35 ? them + ' looks low' : 'I want to be near ' + them, S.rel.affection > 50 ? 'hug' : 'talk');
         else if (!S.rel.argument && since > 420) add(22, 'I want to hear about ' + them + '’s day', 'talk');
-        /* a busy garden must not crowd out the relationship: after hours apart it comes before ordinary chores */
-        if (!S.rel.argument && S.rel.apartFor > 360) add(Math.min(68, 46 + (S.rel.apartFor - 360) / 30), 'We haven’t talked in hours', 'talk');
       }
     }
     /* enjoyment */
@@ -948,8 +899,6 @@ section{border-top:1px solid var(--line);padding:9px 0 4px;margin-top:8px}
   function provisions(S, who) {
     const p = S.chars[who];
     if (p.hunger < 30 && !A.bestFood(S, who) && E.buy(S, 'good', 'bread').ok) { p.thought = 'I bought some bread'; LG.emit(S, 'toast', A.NAME[who] + ' bought bread 🍞'); }
-    if (E.room(S, 'food') < 6) { const r = E.sellExtras(S, 8); if (r.ok) LG.emit(S, 'toast', A.NAME[who] + ': ' + r.msg.toLowerCase()); }
-    if (!E.total(S, 'seeds') && S.coins >= 40 && S.plots.some(q => !q.crop)) { for (let i = 0; i < 4; i++) E.buy(S, 'seed', 'carrot'); LG.emit(S, 'toast', A.NAME[who] + ' bought carrot seeds 🥕'); }
     if (S.pets.length && S.yard.feed < 2 && !E.has(S, 'supplies', 'petfood') && !E.has(S, 'food', 'carrot') && S.coins >= 40) E.buy(S, 'good', 'petfood');
   }
 
@@ -960,15 +909,7 @@ section{border-top:1px solid var(--line);padding:9px 0 4px;margin-top:8px}
     if (who !== S.player) provisions(S, who);
     if (!p.act) decide(S, who, selfCareOnly);
   }
-  /* The most useful thing the player could do now. Reading it never changes the game. */
-  function suggest(S) {
-    const who = S.player, p = S.chars[who];
-    if (!p || !p.alive || p.act || S.gameOver) return null;
-    const seed = S.seed, list = options(S, who, false).sort((a, b) => b.score - a.score);
-    S.seed = seed;
-    return list.find(o => o.score >= 24 && !(A.defs[o.type].check && A.defs[o.type].check(S, who, o.target, o.extra))) || null;
-  }
-  LG.ai = { think, options, decide, suggest };
+  LG.ai = { think, options, decide };
 })(globalThis.LG = globalThis.LG || {});
 </script>
 <script>
@@ -1214,8 +1155,7 @@ section{border-top:1px solid var(--line);padding:9px 0 4px;margin-top:8px}
       part(head, cyl(0.22, 0.27, 0.19, 18), 0xe8c66a, 0, 0.31, 0);
       part(head, cyl(0.263, 0.268, 0.045, 18), 0xec6a8f, 0, 0.245, 0);
     }
-    const props = { can: group(arms[1], 0, -0.6, 0.06), tool: group(arms[1], 0, -0.56, 0.05), food: group(arms[1], 0, -0.55, 0.07), rod: group(arms[1], 0, -0.52, 0.03) };
-    part(props.rod, cyl(0.012, 0.022, 1.5), 0x8a5632, 0, -0.62, 0.34).rotation.x = -0.5; part(props.rod, cyl(0.004, 0.004, 0.8, 4), 0xffffff, 0, -1.25, 0.9);
+    const props = { can: group(arms[1], 0, -0.6, 0.06), tool: group(arms[1], 0, -0.56, 0.05), food: group(arms[1], 0, -0.55, 0.07) };
     part(props.can, cyl(0.09, 0.09, 0.14), 0x6fa8c9); part(props.can, cyl(0.018, 0.025, 0.2), 0x6fa8c9, 0, 0.02, 0.15).rotation.x = 1.1;
     part(props.tool, cyl(0.018, 0.018, 0.26), 0x8a5632, 0, 0, 0.08).rotation.x = Math.PI / 2; part(props.tool, box(0.14, 0.07, 0.07), 0x8d949e, 0, 0, 0.21);
     part(props.food, sph(0.065, 8, 8), 0xff8a2a);
@@ -1283,8 +1223,6 @@ section{border-top:1px solid var(--line);padding:9px 0 4px;margin-top:8px}
       o.props.food.visible = true; o.arms[1].rotation.x = -1.7 + s(t * 5) * 0.45; o.arms[1].rotation.z = -0.25; o.head.rotation.x = 0.12;
     } else if (anim === 'garden') {
       b.rotation.x = 0.5; b.position.y = -0.06; o.arms[0].rotation.x = -0.9; o.arms[1].rotation.x = -1.2 + s(t * 4) * 0.25; o.props.can.visible = !!a && /water|Water/.test(a.type); o.props.tool.visible = !o.props.can.visible;
-    } else if (anim === 'fish') {
-      o.props.rod.visible = true; o.arms[1].rotation.x = -1.05 + s(t * 1.4) * 0.07 + (s(t * 0.9) > 0.96 ? -0.35 : 0); o.arms[0].rotation.x = -0.7; o.head.rotation.x = 0.12;
     } else if (anim === 'build') {
       o.props.tool.visible = true; o.arms[1].rotation.x = -1.3 + s(t * 9) * 0.7; o.arms[0].rotation.x = -1; o.head.rotation.x = 0.25;
     } else if (anim === 'talk') {
@@ -1408,11 +1346,7 @@ section{border-top:1px solid var(--line);padding:9px 0 4px;margin-top:8px}
     /* lake */
     const waterM = new THREE.MeshPhongMaterial({ color: 0x4fb4d8, shininess: 90, transparent: true, opacity: 0.9 });
     const shore = part(sc, cyl(D.lake.r + 0.55, D.lake.r + 0.55, 0.04, 44), 0xe5d3a0, D.lake.x, 0.01, D.lake.z); shore.castShadow = false;
-    const lakeMesh = part(sc, cyl(D.lake.r, D.lake.r, 0.05, 44), waterM, D.lake.x, 0.035, D.lake.z); lakeMesh.castShadow = false; lakeMesh.userData = { kind: 'lake' };
-    Object.values(D.spots.fishing).forEach(s => { const a = Math.atan2(D.lake.x - s.x, D.lake.z - s.z); part(sc, box(0.7, 0.08, 1.5), 0xb9824f, s.x + Math.sin(a) * 0.5, 0.07, s.z + Math.cos(a) * 0.5).rotation.y = a; });
-    const bushObjs = D.bushes.map((b, i) => { const g = group(sc, b.x, 0, b.z); [[0, 0.32, 0, 0.45], [0.3, 0.24, 0.15, 0.3], [-0.3, 0.26, -0.1, 0.32]].forEach(([x, y, z, r]) => part(g, sph(r, 10, 8), 0x3f8f4e, x, y, z));
-      const fruit = group(g); for (let k = 0; k < 11; k++) { const a = k * 2.4; part(fruit, sph(0.065, 8, 6), 0x5b4bb5, Math.cos(a) * 0.4, 0.28 + (k % 4) * 0.13, Math.sin(a) * 0.4); }
-      g.userData = { kind: 'bush', i }; return { g, fruit }; });
+    part(sc, cyl(D.lake.r, D.lake.r, 0.05, 44), waterM, D.lake.x, 0.035, D.lake.z).castShadow = false;
     for (let i = 0; i < 7; i++) part(sc, cyl(0.28, 0.28, 0.02, 10), 0x4f9a55, D.lake.x + Math.cos(i * 2.3) * (1 + i * 0.45), 0.075, D.lake.z + Math.sin(i * 2.3) * (1 + i * 0.45));
     const ducks = [0, 1].map(i => { const d = C.animal('duck'); d.egg.visible = false; sc.add(d.root); d.root.scale.setScalar(0.85); return d; });
     flat(7.4, 9, 2.8, 2, 0xe8605a, 0.05); flat(7.4, 9, 2.8, 0.35, 0xffffff, 0.065); part(sc, box(0.45, 0.3, 0.35), 0xb9824f, 7.4, 0.2, 9);
@@ -1506,7 +1440,7 @@ section{border-top:1px solid var(--line);padding:9px 0 4px;margin-top:8px}
     const ray = new THREE.Raycaster(), v2 = new THREE.Vector2(), plane = new THREE.Plane(new THREE.Vector3(0, 1, 0), 0), hit = new THREE.Vector3();
     function pick(x, y) {
       v2.set(x / innerWidth * 2 - 1, -(y / innerHeight) * 2 + 1); ray.setFromCamera(v2, cam);
-      const list = [people.h.root, people.l.root, ...[...petObjs.values()].map(o => o.root), ...plotObjs.map(o => o.g), ...Object.values(furn), trough, bowl, lakeMesh, ...bushObjs.map(o => o.g)];
+      const list = [people.h.root, people.l.root, ...[...petObjs.values()].map(o => o.root), ...plotObjs.map(o => o.g), ...Object.values(furn), trough, bowl];
       const hits = ray.intersectObjects(list, true);
       if (hits.length) { let o = hits[0].object; while (o && !(o.userData && o.userData.kind)) o = o.parent; if (o) return o.userData; }
       return ray.ray.intersectPlane(plane, hit) ? { kind: 'ground', x: hit.x, z: hit.z } : null;
@@ -1544,12 +1478,6 @@ section{border-top:1px solid var(--line);padding:9px 0 4px;margin-top:8px}
       const alive = new Set(S.pets.map(p => p.id));
       for (const [id, o] of petObjs) if (!alive.has(id) || o.type !== (S.pets.find(p => p.id === id) || {}).type) { sc.remove(o.root); petObjs.delete(id); }
       S.pets.forEach(p => { let o = petObjs.get(p.id); if (!o) { o = C.animal(p.type); o.type = p.type; o.root.userData = { kind: 'pet', id: p.id }; sc.add(o.root); petObjs.set(p.id, o); } C.animateAnimal(o, p, t, dt); });
-      bushObjs.forEach((o, i) => o.fruit.visible = season !== 3 && S.time >= S.bushes[i]);
-      /* purely visual: keep bodies from standing inside one another */
-      const apart = (a, b, min) => { let dx = b.x - a.x, dz = b.z - a.z, d = Math.hypot(dx, dz); if (d >= min) return; if (d < 0.01) { dx = 1; dz = 0; d = 1; } const push = (min - Math.min(d, min)) / 2; a.x -= dx / d * push; a.z -= dz / d * push; b.x += dx / d * push; b.z += dz / d * push; };
-      const list = [...petObjs.values()].map(o => o.root.position);
-      for (let i = 0; i < list.length; i++) for (let j = i + 1; j < list.length; j++) apart(list[i], list[j], 0.62);
-      if (anims.h === 'idle' && anims.l === 'idle') apart(people.h.root.position, people.l.root.position, 0.62);
       const me = S.chars[S.player], a = me.act, mine = people[S.player].root;
       ring.material.color.setHex(S.player === 'l' ? 0xec6a8f : 0x4a90d9);
       ring.position.x = mine.position.x; ring.position.z = mine.position.z; ring.visible = !(a && (a.type === 'sleep' || a.type === 'bathe') && a.stage === 'do');
@@ -1564,55 +1492,6 @@ section{border-top:1px solid var(--line);padding:9px 0 4px;margin-top:8px}
     return { update, resize, orbit, zoom, focus, pick, screen, reset, view: V, people };
   }
   LG.world = { create };
-})(globalThis.LG = globalThis.LG || {});
-</script>
-<script>
-/* Sound made in the browser with Web Audio: no files to download. Reads state; never changes it. */
-(function (LG) {
-  'use strict';
-  const KEY = 'lg-sound';
-  const TUNES = { good: [[523, 0], [659, 0.08], [784, 0.16]], coin: [[988, 0], [1319, 0.07]], talk: [[440, 0], [554, 0.09]], sad: [[330, 0], [262, 0.22], [196, 0.44]], pop: [[600, 0]] };
-  function create(storage, Ctx = globalThis.AudioContext || globalThis.webkitAudioContext) {
-    let ctx = null, master, rain, on = true, nextChirp = 0;
-    try { on = storage.getItem(KEY) !== '0'; } catch (e) { /* default on */ }
-    function tone(freq, at, len, vol, type = 'sine', to) {
-      const o = ctx.createOscillator(), g = ctx.createGain(), t = ctx.currentTime + at;
-      o.type = type; o.frequency.setValueAtTime(freq, t); if (to) o.frequency.exponentialRampToValueAtTime(to, t + len);
-      g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(vol, t + 0.015); g.gain.exponentialRampToValueAtTime(0.0001, t + len);
-      o.connect(g); g.connect(master); o.start(t); o.stop(t + len + 0.02);
-    }
-    /* browsers only allow sound after a tap or key press */
-    function unlock() {
-      if (!Ctx || !on) return;
-      try {
-        if (!ctx) {
-          ctx = new Ctx(); master = ctx.createGain(); master.gain.value = 0.5; master.connect(ctx.destination);
-          const buf = ctx.createBuffer(1, ctx.sampleRate * 2, ctx.sampleRate), d = buf.getChannelData(0);
-          for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1;
-          const src = ctx.createBufferSource(), low = ctx.createBiquadFilter(); src.buffer = buf; src.loop = true; low.type = 'lowpass'; low.frequency.value = 1400;
-          rain = ctx.createGain(); rain.gain.value = 0; src.connect(low); low.connect(rain); rain.connect(master); src.start();
-        }
-        if (ctx.state === 'suspended') ctx.resume();
-      } catch (e) { ctx = null; }
-    }
-    function play(name) { if (!on || !ctx || ctx.state !== 'running') return; (TUNES[name] || TUNES.pop).forEach(([f, at]) => tone(f, at, 0.18, 0.12, 'triangle')); }
-    /* rain, birds by day, crickets by night */
-    function ambient(S) {
-      if (!on || !ctx || ctx.state !== 'running') return;
-      const type = S.weather.type, wet = type === 'storm' ? 0.16 : type === 'rain' ? 0.09 : type === 'windy' ? 0.025 : 0;
-      rain.gain.setTargetAtTime(wet, ctx.currentTime, 0.8);
-      if (ctx.currentTime < nextChirp) return;
-      const h = LG.clock(S).hour, season = LG.clock(S).season, night = h >= 20 || h < 5;
-      nextChirp = ctx.currentTime + (night ? 1.4 : 3) + Math.random() * (night ? 1.5 : 5);
-      if (wet > 0.05 || season === 3) return;
-      if (night) { for (let i = 0; i < 4; i++) tone(4200, i * 0.07, 0.04, 0.012); }
-      else { const f = 2000 + Math.random() * 1400; for (let i = 0; i < 2 + Math.floor(Math.random() * 3); i++) tone(f, i * 0.13, 0.1, 0.025, 'sine', f * (1.2 + Math.random() * 0.4)); }
-    }
-    function set(v) { on = !!v; try { storage.setItem(KEY, on ? '1' : '0'); } catch (e) { /* this visit only */ } if (on) unlock(); else if (ctx) ctx.suspend(); }
-    function pause(hidden) { if (!ctx) return; if (hidden) ctx.suspend(); else if (on) ctx.resume(); }
-    return { unlock, play, ambient, set, pause, enabled: () => on, available: () => !!Ctx };
-  }
-  LG.audio = { create };
 })(globalThis.LG = globalThis.LG || {});
 </script>
 <script>
@@ -1651,7 +1530,7 @@ section{border-top:1px solid var(--line);padding:9px 0 4px;margin-top:8px}
         const rows = Object.keys(S[bagTab]).filter(k => S[bagTab][k] > 0).map(k => { const it = bagTab === 'seeds' ? D.crops[k] : LG.item(k); return { k, it, n: S[bagTab][k] }; })
           .sort((a, b) => sort === 'qty' ? b.n - a.n : sort === 'value' ? (b.it.sell || 0) - (a.it.sell || 0) : a.it.n.localeCompare(b.it.n));
         const desc = r => bagTab === 'seeds' ? `Grows in about ${Math.round(r.it.grow / 60)} game hours. Harvest sells for 🪙${r.it.sell} each.` : r.k === 'petfood' ? 'Fills the animal feeder.' : r.it.flower ? 'A flower. A treasured gift.' : `Hunger +${r.it.food}. Sells for 🪙${r.it.sell}.`;
-        return ['Storage', `<div class="row wrap">${Object.keys(names).map(k => btn(names[k], 'bagtab', k, bagTab === k ? 'on' : '')).join('')}${bagTab === 'food' ? btn('💰 Sell spares (keeps 6 of each)', 'extras') : ''}</div><p>${E.total(S, bagTab)} / ${E.CAP[bagTab]} used · Sort: ${['name', 'qty', 'value'].map(k => btn(k, 'sort', k, 'mini ' + (sort === k ? 'on' : ''))).join('')}</p>` +
+        return ['Storage', `<div class="row wrap">${Object.keys(names).map(k => btn(names[k], 'bagtab', k, bagTab === k ? 'on' : '')).join('')}</div><p>${E.total(S, bagTab)} / ${E.CAP[bagTab]} used · Sort: ${['name', 'qty', 'value'].map(k => btn(k, 'sort', k, 'mini ' + (sort === k ? 'on' : ''))).join('')}</p>` +
           (rows.map(r => `<div class="item"><span class="ico">${r.it.e}</span><div><b>${r.it.n} × ${r.n}</b><small>${desc(r)}</small></div><div class="row">${bagTab === 'food' && !r.it.flower ? btn('Eat', 'eat', r.k) : ''}${bagTab === 'food' ? btn('Gift', 'gift', r.k) : ''}${bagTab !== 'seeds' ? btn('Sell 🪙' + r.it.sell, 'sell', bagTab + ':' + r.k) : btn(S.selectedSeed === r.k ? 'Selected' : 'Select', 'seed', r.k, S.selectedSeed === r.k ? 'on' : '')}</div></div>`).join('') || '<p>Empty.</p>')];
       },
       shop: S => {
@@ -1664,11 +1543,10 @@ section{border-top:1px solid var(--line);padding:9px 0 4px;margin-top:8px}
       },
       pets: S => ['Animals', `<div class="row wrap">${btn('🥣 Fill feeder (' + Math.floor(S.yard.feed) + ' portions)', 'act', 'fillFeed')}${btn('💧 Fill water (' + Math.round(S.yard.water) + '%)', 'act', 'fillWater')}</div>` +
         (S.pets.map(p => `<section><h3>${D.pets[p.type].e} ${esc(p.name)} <mark class="calm">${p.mode === 'idle' ? 'Wandering' : p.mode === 'sleep' ? 'Sleeping' : p.mode === 'play' ? 'Playing' : p.mode === 'eat' ? 'Eating' : 'Unhappy'}</mark></h3><div class="bars">${[['Health', p.health], ['Hunger', p.hunger], ['Thirst', p.thirst], ['Happiness', p.happiness], ['Energy', p.energy], ['Affection', p.affection], ['Cleanliness', p.clean]].map(([n, v]) => bar(n, v)).join('')}</div><div class="row wrap">${btn('🎾 Play', 'petact', 'playPet:' + p.id)}${btn('🧽 Wash', 'petact', 'washPet:' + p.id)}${p.hasEgg ? btn('🥚 Collect egg', 'petact', 'collect:' + p.id, 'on') : ''}</div></section>`).join('') || '<p>No animals yet. Visit the pet shop.</p>')],
-      world: S => ['World', `<h4>Jobs</h4><div class="row wrap">${btn('💧 Water all dry', 'job', 'water')}${btn('🧺 Harvest all', 'job', 'harvest')}${btn('🎣 Go fishing', 'act', 'fish')}${btn('🫐 Pick berries', 'berries')}</div><h4>Look at</h4><div class="row wrap">${Object.entries(D.places).map(([k, p]) => btn(p.n, 'focus', k)).join('')}</div><h4>Follow</h4><div class="row wrap">${btn('Hamdhan', 'follow', 'h', app.world.view.follow === 'h' ? 'on' : '')}${btn('Liqah', 'follow', 'l', app.world.view.follow === 'l' ? 'on' : '')}</div><h4>Walk ${A.NAME[S.player]} to</h4><div class="row wrap">${Object.entries(D.places).filter(([k]) => k !== 'all').map(([k, p]) => btn(p.n, 'go', k)).join('')}</div>`],
+      world: S => ['World', `<h4>Look at</h4><div class="row wrap">${Object.entries(D.places).map(([k, p]) => btn(p.n, 'focus', k)).join('')}</div><h4>Follow</h4><div class="row wrap">${btn('Hamdhan', 'follow', 'h', app.world.view.follow === 'h' ? 'on' : '')}${btn('Liqah', 'follow', 'l', app.world.view.follow === 'l' ? 'on' : '')}</div><h4>Walk ${A.NAME[S.player]} to</h4><div class="row wrap">${Object.entries(D.places).filter(([k]) => k !== 'all').map(([k, p]) => btn(p.n, 'go', k)).join('')}</div>`],
       menu: S => ['Game', `${app.mp && app.mp.active() ? '<p><small>You are in a shared room. Saving, loading and reset apply to the room only, never to your solo garden.' + (app.mp.isGuest() ? ' Only the host can use them.' : '') + '</small></p>' : ''}<h4>Play as</h4><div class="row wrap">${btn('👒 Hamdhan', 'choose', 'h', S.player === 'h' ? 'on' : '')}${btn('🌸 Liqah', 'choose', 'l', S.player === 'l' ? 'on' : '')}</div>
         <h4>Difficulty</h4><div class="row wrap">${Object.entries(D.difficulty).map(([k, d]) => btn(d.n, 'difficulty', k, S.difficulty === k ? 'on' : '')).join('')}</div><p><small>Relaxed: slow needs, nobody dies. Normal: neglect can be fatal. Survival: faster needs, harsher harm.</small></p>
         <h4>Liqah’s look</h4><div class="row wrap">${btn('Hair', 'look', 'hair', S.look.scarf ? '' : 'on')}${btn('Headscarf', 'look', 'scarf', S.look.scarf ? 'on' : '')}</div>
-        <h4>Sound</h4><div class="row wrap">${btn('🔊 On', 'sound', 'on', app.audio.enabled() ? 'on' : '')}${btn('🔇 Off', 'sound', 'off', app.audio.enabled() ? '' : 'on')}</div>
         <h4>Save</h4><div class="row wrap">${btn('💾 Save game', 'save')}${btn('📂 Load saved game', 'askload')}${btn('⬇️ Export file', 'export')}${btn('⬆️ Import file', 'import')}${btn('🗑️ Reset', 'askreset')}</div><p><small>The game also saves itself every few seconds.</small></p>
         <h4>Controls</h4><p><small>Tap ground to walk · tap people, animals, plots or furniture for actions · drag to rotate · pinch or scroll to zoom · W A S D or arrows to move · E eat · F drink · Space pause.</small></p>`]
     };
@@ -1682,15 +1560,13 @@ section{border-top:1px solid var(--line);padding:9px 0 4px;margin-top:8px}
         if (!p.crop) return { title: 'Empty plot', note: 'Choose what to plant', list: Object.entries(D.crops).filter(([k]) => S.seeds[k]).map(([k, c]) => act(`${c.e} ${c.n} (${S.seeds[k]})`, 'plant', t.i, k)), empty: 'No seeds. Visit the seed shop.' };
         const c = D.crops[p.crop];
         if (p.dead) return { title: c.n + ' (dead)', list: [act('🧹 Clear', 'clear', t.i)] };
-        return { title: c.e + ' ' + c.n, note: `Growth ${Math.floor(Math.min(1, p.growth / c.grow) * 100)}% · Water ${Math.round(p.water)}% · Health ${Math.round(p.health)}%`, list: p.growth >= c.grow ? [act('🧺 Harvest', 'harvest', t.i), act('🧺 Harvest all ripe', 'harvest', t.i, 'all')] : [act('💧 Water', 'water', t.i), act('💧 Water all dry plots', 'water', t.i, 'all')] };
+        return { title: c.e + ' ' + c.n, note: `Growth ${Math.floor(Math.min(1, p.growth / c.grow) * 100)}% · Water ${Math.round(p.water)}% · Health ${Math.round(p.health)}%`, list: [p.growth >= c.grow ? act('🧺 Harvest', 'harvest', t.i) : act('💧 Water', 'water', t.i)] };
       }
       if (t.kind === 'person' && t.who === bot) return { title: A.NAME[bot], note: doing(S, bot) + (S.chars[bot].thought ? ' — “' + S.chars[bot].thought + '”' : ''), list: [act('💬 Talk', 'talk'), act('🤗 Hug', 'hug'), act('💋 Kiss', 'kiss'), act('🧺 Picnic', 'date'), ...(S.rel.argument ? [act('🕊️ Apologise', 'apologise')] : []), ...Object.keys(S.food).filter(k => S.food[k]).map(k => act('🎁 ' + LG.item(k).e, 'gift', k))] };
       if (t.kind === 'person') return { title: A.NAME[me] + ' (you)', note: doing(S, me), list: [act('🍽️ Eat', 'eat'), act('🥤 Drink', 'drink'), act('😴 Sleep', 'sleep')] };
       if (t.kind === 'pet') { const p = S.pets.find(q => q.id === t.id); if (!p) return null; return { title: D.pets[p.type].e + ' ' + p.name, note: `Happy ${Math.round(p.happiness)} · Food ${Math.round(p.hunger)} · Clean ${Math.round(p.clean)}`, list: [act('🎾 Play', 'playPet', p.id), act('🧽 Wash', 'washPet', p.id), ...(p.hasEgg ? [act('🥚 Collect egg', 'collect', p.id)] : [])] }; }
       if (t.kind === 'trough') return { title: 'Feeder', note: Math.floor(S.yard.feed) + ' portions', list: [act('🥣 Fill', 'fillFeed')] };
       if (t.kind === 'bowl') return { title: 'Water bowl', note: Math.round(S.yard.water) + '% full', list: [act('💧 Fill', 'fillWater')] };
-      if (t.kind === 'lake') return { title: 'Lake', note: 'Chance of a bite right now: ' + Math.round(A.fishOdds(S) * 100) + '%', list: [act('🎣 Fish', 'fish'), act('🧺 Picnic', 'date')] };
-      if (t.kind === 'bush') return { title: 'Berry bush', note: S.time >= S.bushes[t.i] && LG.clock(S).season !== 3 ? 'Ripe' : 'Bare for now', list: [act('🫐 Pick berries', 'forage', t.i)] };
       if (t.kind === 'furn') {
         const map = { bed: [['😴 Sleep', 'sleep']], bath: [['🛁 Bathe', 'bathe']], sofa: [['🛋️ Relax', 'relax']], table: [['🍽️ Eat', 'eat'], ['🧹 Tidy the house', 'clean']], counter: [['🍲 Cook', 'cook'], ['🥤 Drink water', 'drink']], fridge: [['🍽️ Eat', 'eat']], bench: [['🔨 Craft', 'craft']], shelf: [['🧹 Tidy the house', 'clean']] };
         return { title: D.furniture.find(f => f.id === t.id).n, list: (map[t.id] || []).map(([n, k]) => act(n, k)) };
@@ -1709,8 +1585,7 @@ section{border-top:1px solid var(--line);padding:9px 0 4px;margin-top:8px}
       html('top', `${app.mp ? btn(app.mp.label(), 'mp', '', 'mppill ' + (app.mp.active() ? 'on' : '')) : ''}<div class="pill coins">🪙 ${S.coins}</div><div class="pill">Day ${c.day} · ${c.text} ${c.part}</div><div class="pill">${w.e} ${w.n}</div><div class="pill">${se.e} ${se.n}</div><div class="pill speed">${[[0, '⏸'], [1, '▶'], [3, '⏩']].map(([v, n]) => btn(n, 'speed', v, 'mini ' + (app.speed === v ? 'on' : ''))).join('')}</div>`);
       const card = (who, tabName, items) => `<button class="card" data-c="tab" data-a="${tabName}"><h3>${A.NAME[who]}${who === me ? ' <small class="you">you</small>' : S.coop ? ' <small class="you">player</small>' : ''} ${flags(S.chars[who])}</h3>${items.map(([n, v]) => bar(n, v)).join('')}<small>${esc(doing(S, who))}</small></button>`;
       html('hud', card(me, 'people', [['❤️', p.health], ['🍽️', p.hunger], ['💧', p.thirst], ['⚡', p.energy], ['😊', p.happiness]]) + card(bot, 'love', [['❤️', q.health], ['🍽️', q.hunger], ['😊', q.happiness], ['💞', LG.rel.score(S)]]));
-      const tip = LG.ai.suggest(S);
-      html('quick', `${tip ? btn('💡 ' + esc(tip.why), 'suggest', '', 'tip') : ''}${app.mp && app.mp.active() ? btn('💬 Chat', 'chat', '', 'on') : ''}${p.act && p.act.type !== 'nap' ? btn('✋ Stop', 'stop', '', 'on') : ''}${btn('🍽️ Eat', 'act', 'eat')}${btn('🥤 Drink', 'act', 'drink')}${btn('😴 Sleep', 'act', 'sleep')}${btn('🛁 Bathe', 'act', 'bathe')}${btn('🍲 Cook', 'act', 'cook')}${btn('🛋️ Relax', 'act', 'relax')}${btn('🧹 Clean', 'act', 'clean')}`);
+      html('quick', `${app.mp && app.mp.active() ? btn('💬 Chat', 'chat', '', 'on') : ''}${p.act && p.act.type !== 'nap' ? btn('✋ Stop', 'stop', '', 'on') : ''}${btn('🍽️ Eat', 'act', 'eat')}${btn('🥤 Drink', 'act', 'drink')}${btn('😴 Sleep', 'act', 'sleep')}${btn('🛁 Bathe', 'act', 'bathe')}${btn('🍲 Cook', 'act', 'cook')}${btn('🛋️ Relax', 'act', 'relax')}${btn('🧹 Clean', 'act', 'clean')}`);
       html('nav', [['people', '🧑‍🤝‍🧑', 'People'], ['love', '💞', 'Us'], ['bag', '🎒', 'Storage'], ['shop', '🛒', 'Shops'], ['pets', '🐾', 'Animals'], ['world', '🗺️', 'World'], ['menu', '⚙️', 'Game']].map(([k, e, n]) => `<button data-c="tab" data-a="${k}" class="${tab === k ? 'on' : ''}"><span>${e}</span>${n}</button>`).join(''));
       $('panel').hidden = !tab;
       if (tab) { const [title, body] = panels[tab](S); html('panel', `<div class="phead"><h2>${title}</h2><button class="x" data-c="tab" data-a="" aria-label="Close">✕</button></div>${body}`); }
@@ -1718,13 +1593,8 @@ section{border-top:1px solid var(--line);padding:9px 0 4px;margin-top:8px}
     }
 
     function run(type, target, extra) { const r = app.command('action', { type, target, extra }); if (!r.ok) toast(r.msg); else app.save(); return r.ok; }
-    const result = r => { if (r.msg) toast(r.msg); if (r.ok) { app.save(); if (/^(Bought|Sold|Welcome|The garden)/.test(r.msg)) app.audio.play('coin'); } };
-    function job(type) { const i = A.nextJob(app.state, app.state.player, type); if (i < 0) { toast(type === 'water' ? 'No plot needs water' : 'Nothing is ready to harvest'); return false; } return run(type, i, 'all'); }
-    const ripeBush = S => S.bushes.findIndex((_, i) => !A.defs.forage.check(S, S.player, i));
+    const result = r => { if (r.msg) toast(r.msg); if (r.ok) app.save(); };
     const cmds = {
-      suggest: () => { const o = LG.ai.suggest(app.state); if (!o) return; if ((o.type === 'water' || o.type === 'harvest') && job(o.type)) return; run(o.type, o.target, o.extra); },
-      job: a => { if (job(a)) tab = null; }, extras: () => result(app.command('sellExtras')), sound: v => { app.audio.set(v === 'on'); app.audio.play('good'); },
-      berries: () => { const i = ripeBush(app.state); if (i < 0) toast(A.defs.forage.check(app.state, app.state.player, 0) || 'No ripe bushes'); else if (run('forage', i)) tab = null; },
       tab: a => { tab = tab === a ? null : a || null; menu = null; }, closemenu: () => { menu = null; },
       do: i => { const m = options(app.state, menu), o = m && m.list[+i]; if (!o) return; if (run(o.type, o.target, o.extra)) { if (o.type === 'plant') app.state.selectedSeed = o.extra; menu = null; } },
       act: a => { if (run(a)) tab = null; }, stop: () => { const r = app.command('stop'); if (!r.ok) toast(r.msg); },
@@ -1765,13 +1635,12 @@ section{border-top:1px solid var(--line);padding:9px 0 4px;margin-top:8px}
    Nothing else in the game knows how messages travel. */
 (function (LG) {
   'use strict';
-  const BUILT = 'none'; // build.js fills this from the LG_RELAY_URL environment variable
+  const BUILT = '__LG_RELAY_URL__'; // build.js fills this from the LG_RELAY_URL environment variable
   const config = {
     /* '' = same site at /api/ws (Vercel function or server/dev.js) */
     relayUrl: BUILT.startsWith('__') ? '' : BUILT
   };
   function relayUrl(loc) {
-    if (config.relayUrl === 'none') return ''; // this build cannot reach a server (preview pages)
     if (config.relayUrl) return config.relayUrl;
     if (loc && /^https?:$/.test(loc.protocol)) return (loc.protocol === 'https:' ? 'wss://' : 'ws://') + loc.host + '/api/ws';
     return '';
@@ -1836,8 +1705,7 @@ section{border-top:1px solid var(--line);padding:9px 0 4px;margin-top:8px}
       if (type === 'walk') { const t = a.target; if (!t || !Number.isFinite(t.x) || !Number.isFinite(t.z) || LG.nav.blocked(t.x, t.z)) return no('Cannot walk there'); target = { x: t.x, z: t.z }; }
       else if (type === 'eat') { if (a.target != null) { if (!own(S.food, a.target)) return no('Unknown food'); target = a.target; } }
       else if (type === 'gift') { if (!own(S.food, a.target)) return no('Unknown gift'); target = a.target; }
-      else if (['plant', 'water', 'harvest', 'clear'].includes(type)) { if (!index(a.target)) return no('No such plot'); target = a.target; if (type === 'plant' && a.extra != null) { if (!own(D.crops, a.extra)) return no('Unknown seed'); extra = a.extra; } else if (a.extra === 'all' && (type === 'water' || type === 'harvest')) extra = 'all'; }
-      else if (type === 'forage') { if (!Number.isInteger(a.target) || !D.bushes[a.target]) return no('No such bush'); target = a.target; }
+      else if (['plant', 'water', 'harvest', 'clear'].includes(type)) { if (!index(a.target)) return no('No such plot'); target = a.target; if (type === 'plant' && a.extra != null) { if (!own(D.crops, a.extra)) return no('Unknown seed'); extra = a.extra; } }
       else if (['playPet', 'washPet', 'collect'].includes(type)) { if (!Number.isInteger(a.target)) return no('No such animal'); target = a.target; }
       return A.start(S, who, type, target, extra);
     }
@@ -1849,7 +1717,6 @@ section{border-top:1px solid var(--line);padding:9px 0 4px;margin-top:8px}
       return E.buy(S, a.kind, a.k);
     }
     if (name === 'sell') { if ((a.bag !== 'food' && a.bag !== 'supplies') || !own(S[a.bag], a.k)) return no('Nothing to sell'); return E.sell(S, a.bag, a.k); }
-    if (name === 'sellExtras') return E.sellExtras(S);
     if (name === 'look') { S.look.scarf = a.scarf === true; return { ok: true, msg: '' }; }
     return no('Unknown request');
   }
@@ -1861,9 +1728,8 @@ section{border-top:1px solid var(--line);padding:9px 0 4px;margin-top:8px}
     if (![m.x, m.z, m.rot].every(Number.isFinite)) return false;
     const to = { x: m.x, z: m.z }, reach = 0.9 + 5 * Math.min(1, Math.max(0, elapsedMs) / 1000);
     if (LG.dist(p, to) > reach || LG.nav.blocked(to.x, to.z)) return false;
-    const stuck = LG.nav.blocked(p.x, p.z) && LG.dist(p, to) < 0.9; // a walk can end grazing a corner; let them step out
     const via = c => LG.nav.clear(p, c) && LG.nav.clear(c, to); // keyboard movement slides along one axis at a time
-    if (!stuck && !LG.nav.clear(p, to) && !via({ x: to.x, z: p.z }) && !via({ x: p.x, z: to.z })) return false;
+    if (!LG.nav.clear(p, to) && !via({ x: to.x, z: p.z }) && !via({ x: p.x, z: to.z })) return false;
     A.stop(S, who); p.x = to.x; p.z = to.z; p.rot = m.rot;
     return true;
   }
@@ -2253,9 +2119,6 @@ section{border-top:1px solid var(--line);padding:9px 0 4px;margin-top:8px}
     };
     const canvas = $('c');
     try { app.world = LG.world.create(canvas); } catch (e) { console.error(e); return fail('This device could not start the 3D view: ' + e.message); }
-    const audio = app.audio = LG.audio.create(store);
-    ['pointerdown', 'keydown'].forEach(n => addEventListener(n, () => audio.unlock()));
-    document.addEventListener('visibilitychange', () => audio.pause(document.hidden));
     const ui = LG.ui.create(app);
     const mp = app.mp = LG.multiplayer.create(app, ui, store);
     app.swap = swap; app.over = over;
@@ -2268,7 +2131,7 @@ section{border-top:1px solid var(--line);padding:9px 0 4px;margin-top:8px}
       if (mp.isGuest()) return ui.modal('A sad day', ui.esc(text) + '<br>The host can start again.', leave);
       ui.modal('A sad day', ui.esc(text), (saved ? ui.btn('Load saved game', 'load', '', 'on') : '') + ui.btn('Start again', 'restart') + leave);
     }
-    LG.on((type, text, S, to) => { if (S !== app.state) return; mp.event(type, text, to); if (to && to !== S.player) return; if (type === 'toast') audio.play(/harvested|caught|picked|cooked|Collected|found/.test(text) ? 'good' : 'pop'); else if (type === 'say') audio.play('talk'); else if (type === 'gameover') audio.play('sad'); if (type === 'toast') ui.toast(text); else if (type === 'say') ui.say(text); else if (type === 'gameover') { app.save(); over(text); } });
+    LG.on((type, text, S, to) => { if (S !== app.state) return; mp.event(type, text, to); if (to && to !== S.player) return; if (type === 'toast') ui.toast(text); else if (type === 'say') ui.say(text); else if (type === 'gameover') { app.save(); over(text); } });
 
     function comeBack() {
       const r = LG.sim.offline(app.state);
@@ -2352,7 +2215,7 @@ section{border-top:1px solid var(--line);padding:9px 0 4px;margin-top:8px}
           drive(dt);
           const anims = app.world.update(app.state, t, dt, mp.poses());
           for (const w in tags) { const r = app.world.people[w].root.position, s = app.world.screen(r.x, anims[w] === 'sleep' ? 1.5 : 2.3, r.z), el = tags[w]; el.hidden = !s.ok; el.style.transform = `translate(${s.x}px,${s.y}px) translate(-50%,-100%)`; const a = app.state.chars[w].act, words = mp.bubble(w); el.classList.toggle('talking', !!words); el.textContent = (w === 'h' ? 'Hamdhan' : 'Liqah') + (words ? ': ' + words : '') + (anims[w] === 'sleep' ? ' 💤' : anims[w] === 'hug' || anims[w] === 'kiss' ? ' 💕' : anims[w] === 'eat' ? ' 🍽️' : a && a.type === 'nap' ? ' 😵' : ''); }
-          uiT -= dt; if (uiT <= 0) { uiT = 0.35; ui.render(); audio.ambient(app.state); }
+          uiT -= dt; if (uiT <= 0) { uiT = 0.35; ui.render(); }
         }
       } catch (e) { console.error(e); fail('Something went wrong: ' + e.message + ' — reload to continue from your last save.'); return; }
       requestAnimationFrame(frame);

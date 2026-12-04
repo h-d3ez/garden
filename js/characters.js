@@ -50,8 +50,7 @@
       part(head, cyl(0.22, 0.27, 0.19, 18), 0xe8c66a, 0, 0.31, 0);
       part(head, cyl(0.263, 0.268, 0.045, 18), 0xec6a8f, 0, 0.245, 0);
     }
-    const props = { can: group(arms[1], 0, -0.6, 0.06), tool: group(arms[1], 0, -0.56, 0.05), food: group(arms[1], 0, -0.55, 0.07), rod: group(arms[1], 0, -0.52, 0.03) };
-    part(props.rod, cyl(0.012, 0.022, 1.5), 0x8a5632, 0, -0.62, 0.34).rotation.x = -0.5; part(props.rod, cyl(0.004, 0.004, 0.8, 4), 0xffffff, 0, -1.25, 0.9);
+    const props = { can: group(arms[1], 0, -0.6, 0.06), tool: group(arms[1], 0, -0.56, 0.05), food: group(arms[1], 0, -0.55, 0.07) };
     part(props.can, cyl(0.09, 0.09, 0.14), 0x6fa8c9); part(props.can, cyl(0.018, 0.025, 0.2), 0x6fa8c9, 0, 0.02, 0.15).rotation.x = 1.1;
     part(props.tool, cyl(0.018, 0.018, 0.26), 0x8a5632, 0, 0, 0.08).rotation.x = Math.PI / 2; part(props.tool, box(0.14, 0.07, 0.07), 0x8d949e, 0, 0, 0.21);
     part(props.food, sph(0.065, 8, 8), 0xff8a2a);
@@ -119,8 +118,6 @@
       o.props.food.visible = true; o.arms[1].rotation.x = -1.7 + s(t * 5) * 0.45; o.arms[1].rotation.z = -0.25; o.head.rotation.x = 0.12;
     } else if (anim === 'garden') {
       b.rotation.x = 0.5; b.position.y = -0.06; o.arms[0].rotation.x = -0.9; o.arms[1].rotation.x = -1.2 + s(t * 4) * 0.25; o.props.can.visible = !!a && /water|Water/.test(a.type); o.props.tool.visible = !o.props.can.visible;
-    } else if (anim === 'fish') {
-      o.props.rod.visible = true; o.arms[1].rotation.x = -1.05 + s(t * 1.4) * 0.07 + (s(t * 0.9) > 0.96 ? -0.35 : 0); o.arms[0].rotation.x = -0.7; o.head.rotation.x = 0.12;
     } else if (anim === 'build') {
       o.props.tool.visible = true; o.arms[1].rotation.x = -1.3 + s(t * 9) * 0.7; o.arms[0].rotation.x = -1; o.head.rotation.x = 0.25;
     } else if (anim === 'talk') {

@@ -52,13 +52,6 @@
     if (!it || (bag !== 'food' && bag !== 'supplies') || !take(S, bag, k)) return no('Nothing to sell');
     S.coins += it.sell; return ok('Sold ' + it.e + ' for 🪙' + it.sell);
   }
-  /* Sell everything above a sensible reserve of each food, so a full basket never stalls the garden. */
-  function sellExtras(S, keep = 6) {
-    let coins = 0, items = 0;
-    for (const k in S.food) { const n = S.food[k] - keep; if (n > 0 && take(S, 'food', k, n)) { coins += n * LG.item(k).sell; items += n; } }
-    if (!items) return no('Nothing spare to sell (' + keep + ' of each is kept)');
-    S.coins += coins; return ok('Sold ' + items + ' spare items for 🪙' + coins);
-  }
   /* Safety net so a broke player is never permanently stuck. Once per day. */
   function aid(S) {
     const day = LG.clock(S).day;
@@ -70,5 +63,5 @@
     LG.emit(S, 'toast', noSeeds ? 'A neighbour left bread and carrot seeds at the door.' : 'A neighbour left some bread at the door.');
     return true;
   }
-  LG.economy = { CAP, total, room, has, add, take, buy, sell, sellExtras, plotCost, aid };
+  LG.economy = { CAP, total, room, has, add, take, buy, sell, plotCost, aid };
 })(globalThis.LG = globalThis.LG || {});

@@ -9,19 +9,6 @@ A persistent 3D life sim grown from the original single-file game. This release 
 - Internet is needed once to load three.js r128 (cdnjs) and the font.
 - After editing source: `node build.js`.
 
-## Newest improvements
-- **Fishing** at the lake (tap the water). Better odds in rain and around dawn and dusk, worse in winter, none in storms.
-- **Berry bushes** at the edge of the woods. Each regrows after a day; bare in winter.
-- Fish and berries can be eaten, cooked, gifted or sold.
-- **Water all dry plots** and **Harvest all ripe** (tap a plot, or World, then Jobs). ✋ Stop ends the round.
-- **💡 Tip button**: suggests the most useful thing to do and does it when tapped.
-- **Sell spares**: sells everything above 6 of each food.
-- **Sound**: rain, birds, crickets and small effects, made in the browser. Game, then Sound to turn off.
-- The AI character now sells spare food when storage is nearly full, buys carrot seeds when out, picks berries or fishes when food is low, and makes time to talk even when the garden is busy.
-- A loaded game continues what each character was doing.
-- Fixed: some long walks could freeze the game or run out of memory.
-- Fixed: a multiplayer guest who stopped against a corner could be unable to move with the keyboard.
-
 ## Multiplayer
 Solo is the default and needs no network (apart from loading three.js and the font).
 
@@ -109,7 +96,7 @@ A new garden asks whether you play **Hamdhan** or **Liqah**. The other one is ru
 
 ## Tests
 ```
-node --test tests/*.test.js     # 42 simulation and multiplayer tests
+node --test tests/*.test.js     # 31 simulation and multiplayer tests
 python3 tests/browser.py        # solo interface test; needs Playwright
 python3 tests/browser_mp.py     # two browsers playing together
 ```
@@ -118,7 +105,7 @@ The browser test replaces three.js with a stand-in that draws nothing, because t
 ## Not built yet
 | Brief section | Status |
 |---|---|
-| Orchard, flower garden, forest, wood and stone gathering | Not built. Fishing and berry picking are in. |
+| Orchard, flower garden, forest, resource gathering, fishing | Not built. The trees and lake are scenery. |
 | Soil types, fertilizer, plant disease, fruit trees, herbs, onions | Not built |
 | Eight separate inventories | Three exist: food, seeds, pet supplies |
 | Six shops, trading, unlockable areas, collectibles | Three shops: seeds, pets, general |
@@ -126,22 +113,21 @@ The browser test replaces three.js with a stand-in that draws nothing, because t
 | Pregnancy and children | Not built |
 | Clothing wardrobe, seasonal clothes | Only Liqah's hair or headscarf |
 | Equipment, animal accessories, animal growth | Not built |
-| Music and voices | Not built. There are ambient sounds and effects. |
+| Sound and music | Not built |
 
 ## Other limitations
 - Multiplayer: two players only. If the host's phone suspends the browser, the room pauses until they return.
 - Multiplayer has been tested with the local server on one computer, not on a live Vercel deployment, with a real Redis, or over a slow network. The `ws` and `redis` packages were replaced by stand-ins in tests.
 - Animals move freely inside the yard without pathfinding.
 - The two characters and animals can overlap each other.
-- Coins pile up in a long game: there is not yet enough to spend them on.
-- Sound has been checked for errors only; nobody has listened to it.
+- An activity in progress restarts from nothing after loading.
 - Balance is tuned by simulation, not by long human play.
 - Saves stay in one browser. Use export to move them.
 
 ## Suggested order for what comes next
 1. Fix anything that looks or feels wrong in this version.
-2. More world expansion: orchard, flowers, forest materials.
+2. World expansion: orchard, flowers, forest, fishing, materials.
 3. Full inventories and shops.
 4. Building mode.
 5. Family.
-6. Music and polish.
+6. Sound and polish.

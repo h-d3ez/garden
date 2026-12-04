@@ -36,7 +36,6 @@ nav button{flex:1;max-width:110px;font:inherit;font-size:.72rem;color:var(--ink)
 nav button span{display:block;font-size:1.25rem}nav button.on{border-top-color:var(--acc);background:color-mix(in srgb,var(--acc) 14%,transparent)}
 .chip{flex:none;font:inherit;border:2px solid var(--line);background:var(--card);color:var(--ink);border-radius:12px;padding:7px 11px;cursor:pointer}
 .chip.on{border-color:var(--acc);background:color-mix(in srgb,var(--acc) 22%,var(--card))}
-.chip.tip{border-color:var(--gold);background:color-mix(in srgb,var(--gold) 30%,var(--card))}
 .chip.danger{background:var(--bad);border-color:var(--bad);color:#fff}
 .chip.mini{padding:2px 8px;font-size:.8rem;border-radius:9px;margin-left:3px}
 .chip[aria-disabled="true"]{opacity:.45}

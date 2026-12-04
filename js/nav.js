@@ -42,8 +42,7 @@
     const start = s[1] * cols + s[0], goal = g[1] * cols + g[0];
     const end = blocked(to.x, to.z) ? { x: wx(g[0]), z: wz(g[1]) } : { x: to.x, z: to.z };
     if (clear(from, end)) return [end];
-    /* Float64 and a visited set: with rounded costs a node could look improvable forever and flood the queue */
-    const done = new Uint8Array(cols * rows), cost = new Float64Array(cols * rows).fill(Infinity), prev = new Int32Array(cols * rows).fill(-1), heap = [];
+    const cost = new Float32Array(cols * rows).fill(Infinity), prev = new Int32Array(cols * rows).fill(-1), heap = [];
     const push = (f, n) => { heap.push([f, n]); let i = heap.length - 1; while (i) { const p = (i - 1) >> 1; if (heap[p][0] <= f) break; [heap[i], heap[p]] = [heap[p], heap[i]]; i = p; } };
     const pop = () => { const top = heap[0], last = heap.pop(); if (heap.length) { heap[0] = last; let i = 0; for (;;) { let l = i * 2 + 1, m = i; if (l < heap.length && heap[l][0] < heap[m][0]) m = l; if (l + 1 < heap.length && heap[l + 1][0] < heap[m][0]) m = l + 1; if (m === i) break; [heap[i], heap[m]] = [heap[m], heap[i]]; i = m; } } return top; };
     const h = n => Math.hypot(n % cols - g[0], Math.floor(n / cols) - g[1]);
@@ -51,13 +50,11 @@
     while (heap.length) {
       const n = pop()[1];
       if (n === goal) break;
-      if (done[n]) continue;
-      done[n] = 1;
       const x = n % cols, y = (n / cols) | 0;
       for (let b = -1; b <= 1; b++) for (let a = -1; a <= 1; a++) {
         if (!a && !b) continue;
         const nx = x + a, ny = y + b;
-        if (nx < 0 || ny < 0 || nx >= cols || ny >= rows || grid[ny * cols + nx] || done[ny * cols + nx]) continue;
+        if (nx < 0 || ny < 0 || nx >= cols || ny >= rows || grid[ny * cols + nx]) continue;
         if (a && b && (grid[y * cols + nx] || grid[ny * cols + x])) continue;
         const m = ny * cols + nx, c = cost[n] + (a && b ? 1.414 : 1);
         if (c < cost[m]) { cost[m] = c; prev[m] = n; push(c + h(m), m); }

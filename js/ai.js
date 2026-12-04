@@ -46,11 +46,6 @@
           if (q.happiness < 50) add(26 + (50 - q.happiness) * 0.4, q.name + ' wants to play', 'playPet', q.id);
         });
       }
-      if (Object.keys(S.food).reduce((n, k) => n + (LG.item(k).flower ? 0 : S.food[k]), 0) < 8) {
-        const i = S.bushes.findIndex((t, n) => !A.defs.forage.check(S, who, n));
-        if (i >= 0) add(31, 'I’ll pick some berries', 'forage', i);
-        if (c.hour >= 6 && c.hour < 20) add(28, 'Maybe the fish are biting', 'fish');
-      }
       if (S.house.clean < 65) add(25 + (65 - S.house.clean) * 0.7, 'The house is getting messy', 'clean');
       if (c.hour >= 17 && c.hour < 20 && S.food.meal < 2 && A.ingredients(S).length === 2) add(30, 'Time to make dinner', 'cook');
     }
@@ -61,8 +56,6 @@
       if (since > 240) {
         if (!S.rel.argument && (p.social < 55 || h.happiness < 35)) add(36 + urgency(p.social, 55) * 30, h.happiness < 35 ? them + ' looks low' : 'I want to be near ' + them, S.rel.affection > 50 ? 'hug' : 'talk');
         else if (!S.rel.argument && since > 420) add(22, 'I want to hear about ' + them + '’s day', 'talk');
-        /* a busy garden must not crowd out the relationship: after hours apart it comes before ordinary chores */
-        if (!S.rel.argument && S.rel.apartFor > 360) add(Math.min(68, 46 + (S.rel.apartFor - 360) / 30), 'We haven’t talked in hours', 'talk');
       }
     }
     /* enjoyment */
@@ -105,8 +98,6 @@
   function provisions(S, who) {
     const p = S.chars[who];
     if (p.hunger < 30 && !A.bestFood(S, who) && E.buy(S, 'good', 'bread').ok) { p.thought = 'I bought some bread'; LG.emit(S, 'toast', A.NAME[who] + ' bought bread 🍞'); }
-    if (E.room(S, 'food') < 6) { const r = E.sellExtras(S, 8); if (r.ok) LG.emit(S, 'toast', A.NAME[who] + ': ' + r.msg.toLowerCase()); }
-    if (!E.total(S, 'seeds') && S.coins >= 40 && S.plots.some(q => !q.crop)) { for (let i = 0; i < 4; i++) E.buy(S, 'seed', 'carrot'); LG.emit(S, 'toast', A.NAME[who] + ' bought carrot seeds 🥕'); }
     if (S.pets.length && S.yard.feed < 2 && !E.has(S, 'supplies', 'petfood') && !E.has(S, 'food', 'carrot') && S.coins >= 40) E.buy(S, 'good', 'petfood');
   }
 
@@ -117,13 +108,5 @@
     if (who !== S.player) provisions(S, who);
     if (!p.act) decide(S, who, selfCareOnly);
   }
-  /* The most useful thing the player could do now. Reading it never changes the game. */
-  function suggest(S) {
-    const who = S.player, p = S.chars[who];
-    if (!p || !p.alive || p.act || S.gameOver) return null;
-    const seed = S.seed, list = options(S, who, false).sort((a, b) => b.score - a.score);
-    S.seed = seed;
-    return list.find(o => o.score >= 24 && !(A.defs[o.type].check && A.defs[o.type].check(S, who, o.target, o.extra))) || null;
-  }
-  LG.ai = { think, options, decide, suggest };
+  LG.ai = { think, options, decide };
 })(globalThis.LG = globalThis.LG || {});

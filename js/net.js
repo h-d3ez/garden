@@ -23,8 +23,7 @@
       if (type === 'walk') { const t = a.target; if (!t || !Number.isFinite(t.x) || !Number.isFinite(t.z) || LG.nav.blocked(t.x, t.z)) return no('Cannot walk there'); target = { x: t.x, z: t.z }; }
       else if (type === 'eat') { if (a.target != null) { if (!own(S.food, a.target)) return no('Unknown food'); target = a.target; } }
       else if (type === 'gift') { if (!own(S.food, a.target)) return no('Unknown gift'); target = a.target; }
-      else if (['plant', 'water', 'harvest', 'clear'].includes(type)) { if (!index(a.target)) return no('No such plot'); target = a.target; if (type === 'plant' && a.extra != null) { if (!own(D.crops, a.extra)) return no('Unknown seed'); extra = a.extra; } else if (a.extra === 'all' && (type === 'water' || type === 'harvest')) extra = 'all'; }
-      else if (type === 'forage') { if (!Number.isInteger(a.target) || !D.bushes[a.target]) return no('No such bush'); target = a.target; }
+      else if (['plant', 'water', 'harvest', 'clear'].includes(type)) { if (!index(a.target)) return no('No such plot'); target = a.target; if (type === 'plant' && a.extra != null) { if (!own(D.crops, a.extra)) return no('Unknown seed'); extra = a.extra; } }
       else if (['playPet', 'washPet', 'collect'].includes(type)) { if (!Number.isInteger(a.target)) return no('No such animal'); target = a.target; }
       return A.start(S, who, type, target, extra);
     }
@@ -36,7 +35,6 @@
       return E.buy(S, a.kind, a.k);
     }
     if (name === 'sell') { if ((a.bag !== 'food' && a.bag !== 'supplies') || !own(S[a.bag], a.k)) return no('Nothing to sell'); return E.sell(S, a.bag, a.k); }
-    if (name === 'sellExtras') return E.sellExtras(S);
     if (name === 'look') { S.look.scarf = a.scarf === true; return { ok: true, msg: '' }; }
     return no('Unknown request');
   }
@@ -48,9 +46,8 @@
     if (![m.x, m.z, m.rot].every(Number.isFinite)) return false;
     const to = { x: m.x, z: m.z }, reach = 0.9 + 5 * Math.min(1, Math.max(0, elapsedMs) / 1000);
     if (LG.dist(p, to) > reach || LG.nav.blocked(to.x, to.z)) return false;
-    const stuck = LG.nav.blocked(p.x, p.z) && LG.dist(p, to) < 0.9; // a walk can end grazing a corner; let them step out
     const via = c => LG.nav.clear(p, c) && LG.nav.clear(c, to); // keyboard movement slides along one axis at a time
-    if (!stuck && !LG.nav.clear(p, to) && !via({ x: to.x, z: p.z }) && !via({ x: p.x, z: to.z })) return false;
+    if (!LG.nav.clear(p, to) && !via({ x: to.x, z: p.z }) && !via({ x: p.x, z: to.z })) return false;
     A.stop(S, who); p.x = to.x; p.z = to.z; p.rot = m.rot;
     return true;
   }

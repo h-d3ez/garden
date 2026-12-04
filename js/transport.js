@@ -9,7 +9,6 @@
     relayUrl: BUILT.startsWith('__') ? '' : BUILT
   };
   function relayUrl(loc) {
-    if (config.relayUrl === 'none') return ''; // this build cannot reach a server (preview pages)
     if (config.relayUrl) return config.relayUrl;
     if (loc && /^https?:$/.test(loc.protocol)) return (loc.protocol === 'https:' ? 'wss://' : 'ws://') + loc.host + '/api/ws';
     return '';

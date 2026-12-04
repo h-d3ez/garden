@@ -14,9 +14,7 @@
     meal:    { e: '🍲', n: 'Home-cooked meal', sell: 30, food: 55, joy: 12, thirst: 8 },
     bread:   { e: '🍞', n: 'Bread',            sell: 3,  food: 25, joy: 1,  thirst: -3, cost: 8 },
     egg:     { e: '🥚', n: 'Egg',              sell: 9,  food: 18, joy: 2,  thirst: 0 },
-    petfood: { e: '🦴', n: 'Pet food',         sell: 2,  cost: 4 },
-    fish:    { e: '🐟', n: 'Fresh fish',       sell: 14, food: 28, joy: 4,  thirst: 0 },
-    berries: { e: '🫐', n: 'Wild berries',     sell: 5,  food: 12, joy: 6,  thirst: 6 }
+    petfood: { e: '🦴', n: 'Pet food',         sell: 2,  cost: 4 }
   };
   const pets = {
     cat:     { e: '🐱', n: 'Kitty',   cost: 40, col: 0xf0a050 },
@@ -85,14 +83,11 @@
     tidy:    { x: -6,    z: -5.2,  face: 0 },
     trough:  { x: -12,   z: 6.2,   face: Math.PI },
     water:   { x: -8,    z: 6.2,   face: Math.PI },
-    picnic:  { h: { x: 6.6, z: 9 }, l: { x: 8.2, z: 9 } },
-    fishing: { h: { x: 11.6, z: 6.2 }, l: { x: 10.2, z: 8 } }
+    picnic:  { h: { x: 6.6, z: 9 }, l: { x: 8.2, z: 9 } }
   };
   const petYard = { x0: -17, x1: -4, z0: 3, z1: 13, gate: [-11.5, -9.5] };
   const lake = { x: 15, z: 10, r: 4.5 };
   const trees = [[-19,-15],[-16,-12],[-19,-6],[-18,0],[-20,9],[-17,16],[-9,16],[-1,16],[5,15],[19,-15],[15,-13],[19,-6],[18,0],[9,-15],[3,-16],[20,17]];
-  /* wild berry bushes at the edge of the woods: where they grow and where a picker stands */
-  const bushes = [{ x: -15.2, z: -1.3, sx: -14.3, sz: -1.3 }, { x: -16.8, z: -3.8, sx: -15.9, sz: -3.8 }, { x: -3.2, z: 14.9, sx: -3.2, sz: 14 }, { x: 1.6, z: 14.6, sx: 1.6, sz: 13.7 }];
   const fences = []; // [x0,z0,x1,z1]
   const P = petYard;
   fences.push([P.x0, P.z0, P.gate[0], P.z0], [P.gate[1], P.z0, P.x1, P.z0], [P.x0, P.z1, P.x1, P.z1], [P.x0, P.z0, P.x0, P.z1], [P.x1, P.z0, P.x1, P.z1]);
@@ -106,7 +101,7 @@
     picnic: { n: 'Lakeside',    x: 10,  z: 9,    r: 14 }
   };
 
-  LG.data = { crops, goods, pets, difficulty, seasons, weather, bounds, rooms, walls, furniture, spots, petYard, lake, trees, bushes, fences, plotPos, places, MAX_PLOTS, START_PLOTS,
+  LG.data = { crops, goods, pets, difficulty, seasons, weather, bounds, rooms, walls, furniture, spots, petYard, lake, trees, fences, plotPos, places, MAX_PLOTS, START_PLOTS,
     DAYS_PER_SEASON: 7, MIN_PER_SEC: 1.5, MAX_PETS: 10 };
   LG.item = k => crops[k] || goods[k];
 })(globalThis.LG = globalThis.LG || {});

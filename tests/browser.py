@@ -45,18 +45,6 @@ with sync_playwright() as p:
     # difficulty, look, speed
     click('#nav [data-a="menu"]'); click('[data-c="difficulty"][data-a="survival"]'); click('[data-c="look"][data-a="scarf"]'); assert ev('LG.app.state.difficulty') == 'survival' and ev('LG.app.state.look.scarf')
     click('[data-c="speed"][data-a="0"]'); t = ev('LG.app.state.time'); pg.wait_for_timeout(500); assert ev('LG.app.state.time') == t
-    # fishing, berries, jobs, tips, spares and sound
-    ev('Object.assign(LG.app.state.chars.h, {act: null, energy: 80, thirst: 10}); LG.app.state.weather = {type: "sunny", left: 1e9}; LG.app.state.bushes.fill(0); LG.app.speed = 0; 0'); pg.wait_for_timeout(500)
-    assert pg.locator('#quick .tip').is_visible(); click('#quick .tip'); assert ev('LG.app.state.chars.h.act.type') == 'drink'
-    for kind, want in [('lake', 'fish'), ('bush', 'forage')]:
-        ev(f'window.__pickFind = o => o.userData.kind === "{kind}"; 0'); pg.mouse.click(640, 400); pg.wait_for_timeout(250); click('#popup [data-c="do"]'); assert ev('LG.app.state.chars.h.act.type') == want, kind
-    ev('window.__pickFind = null; LG.app.state.plots[0] = {crop: "carrot", growth: 0, water: 5, health: 100, dead: false}; LG.app.state.chars.h.act = null; 0')
-    click('#nav [data-a="world"]'); click('#panel [data-c="job"][data-a="water"]'); assert ev('LG.app.state.chars.h.act.extra') == 'all'
-    ev('LG.app.state.food.carrot = 20; 0'); click('#nav [data-a="bag"]'); click('[data-c="extras"]'); assert ev('LG.app.state.food.carrot') == 6; click('#panel .x')
-    click('#nav [data-a="menu"]'); click('[data-c="sound"][data-a="off"]'); assert ev('!LG.app.audio.enabled() && localStorage.getItem("lg-sound") === "0"')
-    click('[data-c="sound"][data-a="on"]'); ev('["good", "coin", "talk", "sad", "pop"].forEach(n => LG.app.audio.play(n)); for (const w of ["rain", "sunny"]) { LG.app.state.weather.type = w; LG.app.audio.ambient(LG.app.state); } 0'); assert ev('LG.app.audio.enabled()')
-    if shots: pg.screenshot(path=str(shots / 'polish.png'))
-    ev('LG.app.speed = 1; 0')
     # manual save, change, load
     ev('LG.app.state.coins = 111'); click('[data-c="save"]'); ev('LG.app.state.coins = 5'); click('[data-c="askload"]'); click('[data-c="load"]'); assert ev('LG.app.state.coins') == 111
     # persistence across reload

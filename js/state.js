@@ -14,11 +14,10 @@
       time: 420, weather: { type: 'sunny', left: 240 }, coins: 40,
       chars: { h: character(-6, -2.5), l: character(-9.8, -11.2) },
       rel: { love: 55, affection: 55, trust: 60, harmony: 70, argument: false, apartFor: 0, memories: [], log: [], cool: {}, recent: [] },
-      food: zero({ ...D.crops, meal: 0, bread: 0, egg: 0, fish: 0, berries: 0 }, { bread: 3, meal: 1 }),
+      food: zero({ ...D.crops, meal: 0, bread: 0, egg: 0 }, { bread: 3, meal: 1 }),
       seeds: zero(D.crops, { carrot: 4, tomato: 2, sunflower: 1, potato: 1 }),
       supplies: { petfood: 4 },
       plots: Array.from({ length: D.START_PLOTS }, () => emptyPlot()),
-      bushes: D.bushes.map(() => 0), // game time at which each bush is ripe again
       pets: [], nextPet: 1, yard: { feed: 0, water: 60 },
       house: { clean: 90 },
       chores: { day: 1, done: {}, last: null },
@@ -43,7 +42,7 @@
   }
   const count = v => Number.isFinite(v) ? Math.max(0, Math.min(999999, Math.floor(v))) : 0;
 
-  /* options.live keeps running activities (saves and multiplayer snapshots) */
+  /* options.live keeps running activities (used for multiplayer snapshots) */
   function validate(raw, options = {}) {
     if (!raw || typeof raw !== 'object' || raw.version !== VERSION || !raw.chars || !Array.isArray(raw.plots)) throw new Error('Not a Liqah’s Garden save');
     const tpl = create('normal', 1), S = conform(tpl, raw), c = LG.clamp;
@@ -57,7 +56,7 @@
       const p = S.chars[id];
       for (const k of ['hunger', 'thirst', 'energy', 'hygiene', 'social', 'happiness', 'health', 'creativity']) p[k] = c(p[k]);
       p.x = c(p.x, D.bounds.x0, D.bounds.x1); p.z = c(p.z, D.bounds.z0, D.bounds.z1);
-      p.act = options.live ? liveAct(raw.chars[id] && raw.chars[id].act) : null;
+      p.act = options.live ? liveAct(raw.chars[id] && raw.chars[id].act) : null; // saved games restart activities cleanly
     }
     for (const k of ['love', 'affection', 'trust', 'harmony']) S.rel[k] = c(S.rel[k]);
     S.rel.memories = S.rel.memories.filter(m => m && typeof m.t === 'string').slice(-60);
@@ -73,7 +72,6 @@
     if (!D.crops[S.selectedSeed]) S.selectedSeed = 'carrot';
     S.yard.feed = c(S.yard.feed, 0, 20); S.yard.water = c(S.yard.water);
     S.house.clean = c(S.house.clean);
-    S.bushes = D.bushes.map((_, i) => Number.isFinite(S.bushes[i]) ? Math.max(0, S.bushes[i]) : 0);
     if (S.gameOver && typeof S.gameOver !== 'string') S.gameOver = null;
     return S;
   }
@@ -112,7 +110,7 @@
   }
 
   const serialize = S => { S.savedAt = Date.now(); return JSON.stringify(S, (k, v) => k === 'quiet' || k === 'offline' || k === 'coop' ? undefined : v); };
-  const parse = text => validate(JSON.parse(text), { live: true }); // a loaded game carries on with whatever each was doing
+  const parse = text => validate(JSON.parse(text));
 
   /* Pick which of the two you play; the other one is run by the AI from then on. */
   function choose(S, who) {
