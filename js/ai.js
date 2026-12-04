@@ -1,0 +1,112 @@
+/* The brain of whichever character you are not playing: a priority-scored decision system. Each option states a score, a reason and an activity.
+   The highest-scoring option that is actually possible wins. */
+(function (LG) {
+  'use strict';
+  const D = LG.data, A = LG.actions, E = LG.economy;
+
+  const urgency = (v, from) => v >= from ? 0 : (from - v) / from;
+
+  function options(S, who, selfCareOnly) {
+    const p = S.chars[who], c = LG.clock(S), out = [];
+    const add = (score, why, type, target, extra) => out.push({ score, why, type, target, extra });
+    const night = c.hour >= 22 || c.hour < 6, wet = S.weather.type === 'rain' || S.weather.type === 'storm';
+
+    /* survival needs */
+    if (p.thirst < 55) add(40 + urgency(p.thirst, 55) * 80, 'I’m thirsty', 'drink');
+    if (p.hunger < 55) {
+      const s = 40 + urgency(p.hunger, 55) * 80;
+      if (A.bestFood(S, who)) add(s, 'I’m hungry', 'eat');
+      if (p.hunger > 25 && A.ingredients(S).length === 2 && S.food.meal < 1) add(s + 4, 'I’ll cook us something proper', 'cook');
+    }
+    if (p.energy < 25) add(45 + urgency(p.energy, 25) * 70, 'I’m exhausted', 'sleep');
+    if (night && p.energy < 88) add(66, 'It’s bedtime', 'sleep');
+    if (p.hygiene < 40) add(35 + urgency(p.hygiene, 40) * 40, 'I need a bath', 'bathe');
+    if (selfCareOnly) return out;
+
+    /* responsibilities */
+    if (!night && p.energy > 20) {
+      S.plots.forEach((q, i) => {
+        if (!q.crop) return;
+        const near = -LG.dist(p, D.plotPos(i)) * 0.15;
+        if (q.dead) add(24 + near, 'That plant didn’t make it', 'clear', i);
+        else if (q.growth >= D.crops[q.crop].grow) add(44 + near, 'The ' + D.crops[q.crop].n.toLowerCase() + ' is ready', 'harvest', i);
+        else if (q.water < 40 && !wet) add(38 + (40 - q.water) * 0.8 + near, 'The ' + D.crops[q.crop].n.toLowerCase() + ' is thirsty', 'water', i);
+      });
+      const empty = S.plots.findIndex(q => !q.crop);
+      if (empty >= 0 && c.hour < 18) {
+        const k = Object.keys(S.seeds).filter(s => S.seeds[s] > 0).sort((a, b) => S.seeds[b] - S.seeds[a])[0];
+        if (k) add(27, 'There’s room to plant', 'plant', empty, k);
+      }
+      if (S.pets.length) {
+        if (S.yard.feed < 4) add(64, 'The animals need food', 'fillFeed');
+        if (S.yard.water < 35) add(63, 'The water bowl is low', 'fillWater');
+        S.pets.forEach(q => {
+          if (q.hasEgg) add(33, 'There’s an egg to collect', 'collect', q.id);
+          if (q.clean < 35) add(30, q.name + ' is grubby', 'washPet', q.id);
+          if (q.happiness < 50) add(26 + (50 - q.happiness) * 0.4, q.name + ' wants to play', 'playPet', q.id);
+        });
+      }
+      if (S.house.clean < 65) add(25 + (65 - S.house.clean) * 0.7, 'The house is getting messy', 'clean');
+      if (c.hour >= 17 && c.hour < 20 && S.food.meal < 2 && A.ingredients(S).length === 2) add(30, 'Time to make dinner', 'cook');
+    }
+    /* the player: approach only when they are free */
+    const h = S.chars[A.other(who)], them = A.NAME[A.other(who)];
+    if (h.alive && !h.act && !night) {
+      const since = S.time - (S.rel.cool.approach === undefined ? -9999 : S.rel.cool.approach);
+      if (since > 240) {
+        if (!S.rel.argument && (p.social < 55 || h.happiness < 35)) add(36 + urgency(p.social, 55) * 30, h.happiness < 35 ? them + ' looks low' : 'I want to be near ' + them, S.rel.affection > 50 ? 'hug' : 'talk');
+        else if (!S.rel.argument && since > 420) add(22, 'I want to hear about ' + them + '’s day', 'talk');
+      }
+    }
+    /* enjoyment */
+    if (!night) {
+      if (p.creativity < 75) add(14 + (75 - p.creativity) * 0.35, 'I feel like making something', 'craft');
+      if (p.happiness < 70 || p.energy < 50) add(13 + (70 - p.happiness) * 0.3, 'I’ll rest a while', 'relax');
+      if (S.pets.length) { const q = S.pets[Math.floor(LG.rand(S) * S.pets.length)]; add(13 + LG.rand(S) * 6, 'Visiting ' + q.name, 'playPet', q.id); }
+    }
+    return out;
+  }
+
+  function stroll(S, who) {
+    const wet = S.weather.type === 'rain' || S.weather.type === 'storm', night = LG.clock(S).hour >= 21;
+    const areas = wet || night ? [D.rooms[3], D.rooms[4], D.rooms[5]] : [{ x: 6, z: 1 }, { x: -10, z: 1 }, { x: 8, z: 9 }, { x: -3, z: -2 }];
+    const a = areas[Math.floor(LG.rand(S) * areas.length)];
+    A.start(S, who, 'walk', { x: a.x + LG.rand(S) * 2 - 1, z: a.z + LG.rand(S) * 2 - 1 });
+  }
+
+  function decide(S, who, selfCareOnly) {
+    const p = S.chars[who];
+    const list = options(S, who, selfCareOnly).sort((a, b) => b.score - a.score);
+    for (const o of list) {
+      const r = A.start(S, who, o.type, o.target, o.extra, o.score > 80);
+      if (r.ok) { p.thought = o.why; if (A.defs[o.type].social) S.rel.cool.approach = S.time; return o; }
+    }
+    if (!selfCareOnly) { p.thought = 'Taking a stroll'; stroll(S, who); }
+    return null;
+  }
+
+  /* Critical needs interrupt ordinary tasks. */
+  function interrupt(S, who) {
+    const p = S.chars[who], a = p.act;
+    if (!a || a.type === 'nap' || a.type === 'engaged' || a.social) return;
+    if (['eat', 'drink', 'cook'].includes(a.type)) return;
+    if (p.thirst < 15) A.stop(S, who);
+    else if (p.hunger < 15 && A.bestFood(S, who)) A.stop(S, who);
+  }
+
+  /* The AI character buys bread from the shared purse rather than starve. */
+  function provisions(S, who) {
+    const p = S.chars[who];
+    if (p.hunger < 30 && !A.bestFood(S, who) && E.buy(S, 'good', 'bread').ok) { p.thought = 'I bought some bread'; LG.emit(S, 'toast', A.NAME[who] + ' bought bread 🍞'); }
+    if (S.pets.length && S.yard.feed < 2 && !E.has(S, 'supplies', 'petfood') && !E.has(S, 'food', 'carrot') && S.coins >= 40) E.buy(S, 'good', 'petfood');
+  }
+
+  function think(S, who, selfCareOnly) {
+    const p = S.chars[who];
+    if (!p.alive) return;
+    interrupt(S, who);
+    if (who !== S.player) provisions(S, who);
+    if (!p.act) decide(S, who, selfCareOnly);
+  }
+  LG.ai = { think, options, decide };
+})(globalThis.LG = globalThis.LG || {});
