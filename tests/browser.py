@@ -1,0 +1,134 @@
+"""UI test in Chromium with a stand-in 3D library:  python3 tests/browser.py"""
+import pathlib, sys
+from playwright.sync_api import sync_playwright
+root = pathlib.Path(__file__).resolve().parent.parent
+stub = (root / 'tests/three-stub.js').read_text()
+shots = pathlib.Path(sys.argv[1]) if len(sys.argv) > 1 else None
+with sync_playwright() as p:
+    b = p.chromium.launch(); errors = []
+    def new_page(w, h, **kw):
+        c = b.new_context(viewport={'width': w, 'height': h}, **kw)
+        c.route('**/three.min.js', lambda r: r.fulfill(body=stub, content_type='application/javascript'))
+        c.route('https://fonts.googleapis.com/**', lambda r: r.fulfill(body='', content_type='text/css'))
+        pg = c.new_page(); pg.on('pageerror', lambda e: errors.append(str(e))); pg.on('console', lambda m: m.type == 'error' and errors.append(m.text)); return pg
+    pg = new_page(1280, 800); pg.goto((root / 'index.html').as_uri()); pg.wait_for_timeout(800)
+    ev = pg.evaluate
+    def click(sel): pg.locator(sel).first.click(); pg.wait_for_timeout(150)
+    assert ev('window.__frames') > 5
+    assert 'Who will you play as' in pg.locator('#modalbox').inner_text()
+    click('#modalbox [data-a="l"]'); assert ev('LG.app.state.player') == 'l' and ev('LG.app.world.view.follow') == 'l'
+    click('#quick [data-a="drink"]'); assert ev('LG.app.state.chars.l.act.type') == 'drink'
+    click('#nav [data-a="menu"]'); click('#panel [data-c="choose"][data-a="h"]'); assert ev('LG.app.state.player') == 'h'
+    for tab in ['people', 'love', 'bag', 'shop', 'build', 'family', 'pets', 'world', 'menu']:
+        click(f'#nav [data-a="{tab}"]'); assert pg.locator('#panel').is_visible(), tab; click(f'#nav [data-a="{tab}"]'); assert not pg.locator('#panel').is_visible()
+    # separate inventories
+    click('#nav [data-a="bag"]')
+    for k in ['seeds', 'supplies', 'food']: click(f'[data-c="bagtab"][data-a="{k}"]')
+    for k in ['qty', 'value', 'name']: click(f'[data-c="sort"][data-a="{k}"]')
+    coins = ev('LG.app.state.coins'); click('[data-c="sell"][data-a="food:bread"]'); assert ev('LG.app.state.coins') == coins + 3
+    # shops
+    click('#nav [data-a="shop"]'); ev('LG.app.state.coins = 500'); pg.wait_for_timeout(500)
+    click('[data-c="buy"][data-a="seed:carrot"]'); click('[data-c="shoptab"][data-a="pet"]'); click('[data-c="buy"][data-a="pet:chicken"]'); click('[data-c="buy"][data-a="good:petfood"]'); click('[data-c="shoptab"][data-a="general"]')
+    click('[data-c="shoptab"][data-a="seed"]'); click('[data-c="buy"][data-a="plot:"]'); assert ev('LG.app.state.plots.length') == 18 and ev('LG.app.state.pets.length') == 1
+    click('#panel .x')
+    # tap a plot, choose seed, character walks and plants
+    ev('LG.app.speed = 3; window.__pickFind = o => o.userData.kind === "plot" && o.userData.i === 0; 0'); pg.mouse.click(640, 400); pg.wait_for_timeout(300)
+    assert pg.locator('#popup').is_visible(); click('#popup [data-c="do"]'); start = ev('[LG.app.state.chars.h.x, LG.app.state.chars.h.z]')
+    pg.wait_for_function('LG.app.state.plots[0].crop !== null', timeout=30000); assert ev('[LG.app.state.chars.h.x, LG.app.state.chars.h.z]') != start
+    for kind in ['person', 'pet', 'trough', 'bowl', 'furn']:
+        ev(f'window.__pickFind = o => o.userData.kind === "{kind}" && o.userData.who !== "h"; 0'); pg.mouse.click(640, 400); pg.wait_for_timeout(250); assert pg.locator('#popup').is_visible(), kind; click('#popup .x')
+    # ground walk and keyboard
+    ev('window.__pickFind = null; window.__pickPoint = {x: 5, z: 2}; LG.app.state.chars.h.act = null'); pg.mouse.click(640, 400); assert ev('LG.app.state.chars.h.act.type') == 'walk'
+    before = ev('LG.app.state.chars.h.x'); pg.keyboard.down('d'); pg.wait_for_timeout(500); pg.keyboard.up('d'); assert ev('LG.app.state.chars.h.x') > before
+    # quick actions all respond
+    for a in ['eat', 'drink', 'sleep', 'bathe', 'cook', 'relax', 'clean']: click(f'#quick [data-a="{a}"]')
+    # difficulty, look, speed
+    click('#nav [data-a="menu"]'); click('[data-c="difficulty"][data-a="survival"]'); click('[data-c="look"][data-a="scarf"]'); assert ev('LG.app.state.difficulty') == 'survival' and ev('LG.app.state.look.scarf')
+    click('[data-c="speed"][data-a="0"]'); t = ev('LG.app.state.time'); pg.wait_for_timeout(500); assert ev('LG.app.state.time') == t
+    # fishing, berries, jobs, tips, spares and sound
+    ev('Object.assign(LG.app.state.chars.h, {act: null, energy: 80, thirst: 10}); LG.app.state.weather = {type: "sunny", left: 1e9}; LG.app.state.bushes.fill(0); LG.app.speed = 0; 0'); pg.wait_for_timeout(500)
+    assert pg.locator('#quick .tip').is_visible(); click('#quick .tip'); assert ev('LG.app.state.chars.h.act.type') == 'drink'
+    for kind, want in [('lake', 'fish'), ('bush', 'forage')]:
+        ev(f'window.__pickFind = o => o.userData.kind === "{kind}"; 0'); pg.mouse.click(640, 400); pg.wait_for_timeout(250); click('#popup [data-c="do"]'); assert ev('LG.app.state.chars.h.act.type') == want, kind
+    ev('window.__pickFind = null; LG.app.state.plots[0] = {crop: "carrot", growth: 0, water: 5, health: 100, dead: false}; LG.app.state.chars.h.act = null; 0')
+    click('#nav [data-a="world"]'); click('#panel [data-c="job"][data-a="water"]'); assert ev('LG.app.state.chars.h.act.extra') == 'all'
+    ev('LG.app.state.food.carrot = 20; 0'); click('#nav [data-a="bag"]'); click('[data-c="extras"]'); assert ev('LG.app.state.food.carrot') == 6; click('#panel .x')
+    click('#nav [data-a="menu"]'); click('[data-c="sound"][data-a="off"]'); assert ev('!LG.app.audio.enabled() && localStorage.getItem("lg-sound") === "0"')
+    click('[data-c="sound"][data-a="on"]'); ev('["good", "coin", "talk", "sad", "pop"].forEach(n => LG.app.audio.play(n)); for (const w of ["rain", "sunny"]) { LG.app.state.weather.type = w; LG.app.audio.ambient(LG.app.state); } 0'); assert ev('LG.app.audio.enabled()')
+    if shots: pg.screenshot(path=str(shots / 'polish.png'))
+    ev('LG.app.speed = 1; 0')
+    # manual save, change, load
+    ev('LG.app.state.coins = 111'); click('[data-c="save"]'); ev('LG.app.state.coins = 5'); click('[data-c="askload"]'); click('[data-c="load"]'); assert ev('LG.app.state.coins') == 111
+    # persistence across reload
+    ev('LG.app.state.coins = 222; LG.app.save()'); pg.reload(); pg.wait_for_timeout(800); assert ev('LG.app.state.coins') == 222 and ev('LG.app.state.pets.length') == 1
+    # offline catch-up: date the save an hour back, then stop the closing page from saving over it
+    ev("(() => { const k = 'liqahs-garden-v2', s = JSON.parse(localStorage.getItem(k)); s.savedAt -= 36e5; localStorage.setItem(k, JSON.stringify(s)); Storage.prototype.setItem = () => {}; })()")
+    pg.reload(); pg.wait_for_timeout(800)
+    shown = pg.locator('#modalbox').inner_text()
+    assert 'Welcome back' in shown, shown
+    click('#modalbox [data-c="closemodal"]')
+    # wider world: shops, wardrobe, unlocking, gathering
+    ev('window.__pickFind = null; LG.app.state.coins = 2000; LG.app.speed = 0; for (const w of ["h","l"]) Object.assign(LG.app.state.chars[w], {act: null, energy: 90}); 0')
+    click('#nav [data-a="shop"]'); click('[data-c="shoptab"][data-a="furniture"]'); click('[data-c="shopbuy"][data-a="furniture:crib:1"]'); click('[data-c="shopbuy"][data-a="furniture:chair:1"]')
+    click('[data-c="shoptab"][data-a="clothes"]'); click('[data-c="shopbuy"][data-a="clothes:crown:1"]'); click('[data-c="shoptab"][data-a="materials"]'); click('[data-c="shopbuy"][data-a="materials:wood:10"]')
+    click('[data-c="shoptab"][data-a="trade"]'); assert pg.locator('#panel [data-c="trade"]').count() == 3
+    click('#nav [data-a="bag"]'); click('[data-c="bagtab"][data-a="wardrobe"]'); click('[data-c="wear"][data-a="l:crown"]'); assert ev('LG.app.state.wear.l.hat') == 'crown'
+    for k in ['materials', 'furniture', 'general']: click(f'[data-c="bagtab"][data-a="{k}"]')
+    click('#nav [data-a="world"]'); click('[data-c="unlock"][data-a="orchard"]'); click('[data-c="unlock"][data-a="flowers"]'); assert ev('LG.app.state.unlocks.orchard && LG.app.state.unlocks.flowers'); click('[data-c="collect"][data-a="wood"]'); assert ev('LG.app.state.chars.h.act.type') == 'gather'
+    for kind in ['node', 'orchard']:
+        ev(f'LG.app.state.chars.h.act = null; window.__pickFind = o => o.userData.kind === "{kind}"; 0'); pg.mouse.click(640, 400); pg.wait_for_timeout(300); assert pg.locator('#popup').is_visible(), kind; click('#popup .x')
+    ev('window.__pickFind = null; 0')
+    # build mode: single pieces, remove, ready-made house, furniture
+    def tap(x, z): ev(f'window.__pickPoint = {{x: {x}, z: {z}}}; 0'); pg.mouse.click(640, 330); pg.wait_for_timeout(250)
+    click('#nav [data-a="build"]'); click('#panel [data-c="pick"][data-a="floor"]'); assert pg.locator('#buildbar').is_visible() and not pg.locator('#panel').is_visible()
+    tap(13, 19); assert ev('LG.app.state.build.length') == 1
+    click('#buildbar [data-c="removemode"]'); tap(13, 19); assert ev('LG.app.state.build.length') == 0
+    click('#buildbar [data-c="endbuild"]'); assert not pg.locator('#buildbar').is_visible()
+    ev('Object.assign(LG.app.state.materials, {wood: 200, stone: 100, brick: 50, glass: 50}); for (const w of ["h","l"]) Object.assign(LG.app.state.chars[w], {x: -6, z: -2.5, act: null}); 0')
+    click('#nav [data-a="build"]'); click('#panel [data-c="plan"][data-a="medium"]'); tap(-15, 23); assert ev('LG.app.state.build.length') > 20
+    if shots: pg.screenshot(path=str(shots / 'build.png'))
+    click('#buildbar [data-c="tab"][data-a="build"]'); click('#panel [data-c="pick"][data-a="crib"]'); tap(-13, 23); assert ev('LG.app.state.build.some(b => b.p === "crib")')
+    pg.keyboard.press('Escape'); assert not pg.locator('#buildbar').is_visible()
+    ev('window.__pickPoint = null; window.__pickFind = o => o.userData.kind === "built"; 0'); pg.mouse.click(640, 400); pg.wait_for_timeout(300); assert pg.locator('#popup').is_visible(); click('#popup .x'); ev('window.__pickFind = null; 0')
+    # family
+    ev('const s = LG.app.state; s.rel.love = s.rel.affection = s.rel.trust = s.rel.harmony = 95; s.rel.argument = false; s.preg = 1; LG.sim.advance(s, 3); 0'); assert ev('LG.app.state.kids.length') == 1
+    click('#nav [data-a="family"]'); assert 'baby' in pg.locator('#panel').inner_text()
+    if shots: pg.screenshot(path=str(shots / 'family.png'))
+    click('#panel [data-c="askname"]'); pg.locator('#kidname').fill('Sami'); click('#modalbox [data-c="rename"]'); assert ev('LG.app.state.kids[0].name') == 'Sami'
+    ev('LG.app.state.kids[0].hunger = 20; 0'); pg.wait_for_timeout(500); click('#panel [data-c="kid"][data-a^="feedKid"]'); assert ev('LG.app.state.chars.h.act.type') == 'feedKid'
+    ev('window.__pickFind = o => o.userData.kind === "kid"; 0'); pg.mouse.click(640, 400); pg.wait_for_timeout(300); assert 'Sami' in pg.locator('#popup').inner_text(); click('#popup .x'); ev('window.__pickFind = null; 0')
+    click('#nav [data-a="menu"]'); click('[data-c="music"][data-a="off"]'); assert ev('!LG.app.audio.musicOn()'); click('[data-c="music"][data-a="on"]'); click('[data-c="gfx"][data-a="low"]'); assert ev('LG.app.gfx.choice()') == 'low'; click('[data-c="gfx"][data-a="auto"]'); click('#panel .x')
+    ev('LG.app.speed = 3; 0'); pg.wait_for_timeout(1200); assert pg.locator('#fatal').is_hidden()
+    ev('LG.app.speed = 1; LG.app.save()'); pg.reload(); pg.wait_for_timeout(800); assert ev('LG.app.state.kids[0].name') == 'Sami' and ev('LG.app.state.build.length') > 20
+    # every mood label at once must stay inside its box
+    ev('LG.app.speed = 0; for (const w of ["h","l"]) Object.assign(LG.app.state.chars[w], {depressed: true, hunger: 5, energy: 5, thirst: 5, health: 20, temper: 90}); 0')
+    for w, h in [(1280, 800), (320, 568), (740, 360)]:
+        pg.set_viewport_size({'width': w, 'height': h}); pg.wait_for_timeout(600)
+        spill = ev("[...document.querySelectorAll('.card')].flatMap(c => { const r = c.getBoundingClientRect(); return [...c.querySelectorAll('mark')].filter(m => { const q = m.getBoundingClientRect(); return q.right > r.right + .5 || q.bottom > r.bottom + .5 }).map(m => m.textContent) })")
+        assert ev("document.querySelectorAll('.card mark').length") >= 12 and not spill, (w, h, spill)
+        assert ev("document.getElementById('hud').getBoundingClientRect().top >= document.querySelector('header').getBoundingClientRect().bottom - 1") or w <= 640, (w, h)
+    pg.set_viewport_size({'width': 1280, 'height': 800}); ev('for (const w of ["h","l"]) Object.assign(LG.app.state.chars[w], {depressed: false, hunger: 80, energy: 80, thirst: 80, health: 100, temper: 0}); LG.app.speed = 1; 0')
+    # death and restart
+    ev('LG.app.speed = 3; const s = LG.app.state; s.difficulty = "survival"; s.chars.h.health = 0.01; s.chars.h.thirst = 0; s.chars.h.act = null'); pg.wait_for_timeout(900)
+    assert 'died' in pg.locator('#modalbox').inner_text(); click('#modalbox [data-c="restart"]'); click('#modalbox [data-a="h"]'); assert ev('LG.app.state.chars.h.alive') and ev('!!localStorage.getItem(LG.state.MANUAL)')
+    # reset with confirmation
+    click('#nav [data-a="menu"]'); click('[data-c="askreset"]'); click('[data-c="reset"]'); click('#modalbox [data-a="h"]'); assert ev('!localStorage.getItem(LG.state.MANUAL)')
+    # long run in the live page
+    ev('for (let i = 0; i < 40; i++) { LG.sim.advance(LG.app.state, 100); LG.app.world.update(LG.app.state, i, 0.1); LG.app.state.chars.h.hunger = LG.app.state.chars.h.thirst = 90; }'); pg.wait_for_timeout(500)
+    if shots: pg.screenshot(path=str(shots / 'desktop.png'))
+    click('#nav [data-a="people"]');  shots and pg.screenshot(path=str(shots / 'desktop-people.png'))
+    m = new_page(375, 740, has_touch=True, is_mobile=True, device_scale_factor=1); m.goto((root / 'index.html').as_uri()); m.wait_for_timeout(900)
+    if shots: m.screenshot(path=str(shots / 'phone-choose.png'))
+    m.locator('#modalbox [data-a="l"]').tap(); m.wait_for_timeout(500)
+    if shots: m.screenshot(path=str(shots / 'phone.png'))
+    m.locator('#nav [data-a="build"]').tap(); m.wait_for_timeout(300); m.locator('#panel [data-c="pick"][data-a="floor"]').first.tap(); m.wait_for_timeout(400)
+    if shots: m.screenshot(path=str(shots / 'phone-build.png'))
+    m.locator('#buildbar [data-c="endbuild"]').tap(); m.wait_for_timeout(200)
+    for tab in ['bag', 'shop', 'family', 'world', 'menu']:
+        m.locator(f'#nav [data-a="{tab}"]').tap(); m.wait_for_timeout(300)
+        if shots: m.screenshot(path=str(shots / f'phone-{tab}.png'))
+        m.locator('#panel .x').tap(); m.wait_for_timeout(200)
+    assert m.evaluate('document.documentElement.scrollWidth') <= 375
+    b.close()
+    assert not errors, errors
+    print('BROWSER TESTS PASSED')
