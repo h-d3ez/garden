@@ -15,14 +15,9 @@ SETUP = """(() => { const S = LG.app.state; LG.app.speed = 0; S.time = 1440 * 1 
  S.preg = 1; LG.sim.advance(S, 2); S.preg = 1; LG.sim.advance(S, 2);
  Object.assign(S.kids[0], {age: 12000, x: 2, z: 16.5, mode:'idle'}); Object.assign(S.kids[1], {age: 5000, x: 3.2, z: 16.5, mode:'idle'});
  Object.assign(S.chars.h, {x:-2, z:16.8, act:null, rot:0}); Object.assign(S.chars.l, {x:0, z:16.8, act:null, rot:0}); S.wear.l.hat = 'crown'; S.wear.h.top = 'parka'; S.wear.h.hat = 'cap';
- S.furniture.bed = 0;
- S.bridges[1] = true; ['pantry','shed','barn'].forEach((k,n) => LG.homestead.command(S,'h',{op:'place',p:k,i:15 + n*2,j:5,lv:0,side:0}));
- Object.assign(S.plots[6], {crop:'tomato', growth:400, water:70, sick:'blight'}); Object.assign(S.plots[7], {crop:'corn', growth:900, water:70, sick:'mildew'}); S.plots[8].compost = 3; S.plots[9].soil = 'clay'; S.plots[10].soil = 'sandy';
- S.house.wall = 3; S.house.floors = [4,0,1,2,0,3]; S.house.tint.sofa = 3; S.house.tint.table = 1; S.house.decor = ['plant','lamp','plant','rug','toybox','plant','lamp','plant','rug','lamp','plant','crib'];
- ['dog','dog','dog','chicken','chicken'].forEach(k => LG.economy.buy(S,'pet',k)); S.pets.forEach((q,n) => Object.assign(q, {age: [0, 3000, 99999, 0, 99999][n], x: -12 + n*1.3, z: 8.5, tx: -12 + n*1.3, tz: 8.5, rot: 0, mode:'idle'}));
- LG.homestead.command(S,'h',{op:'place',p:'bed',i:5,j:3,lv:1,side:0}); LG.homestead.sync(S); window.__up = () => { Object.assign(S.chars.h, {x: 9 - 12 - 5 + 2, z: 22, y: 0}); } })()"""
+ S.furniture.bed = 0; })()"""
 VIEWS = {'house': (-6, -8, 15, 0, 0.75), 'garden': (8, -3, 13, 0, 0.75), 'pets': (-10, 8, 15, 0, 0.8), 'orchard': (30, -11, 19, 0, 0.8), 'flowers': (29, 13, 15, 0, 0.75),
-         'forest': (-31, -3, 24, 0, 0.75), 'build': (0, 25, 26, 0, 0.72), 'furniture': (11, 23, 13, 0, 0.65), 'people': (0.5, 16.6, 6, 0, 1.15), 'all': (0, 2, 68, 0, 0.6), 'meadow': (4, -25, 20, 0, 0.75), 'yard': (-9.5, 8.5, 7, 0, 0.9), 'plots': (6, -5, 7, 0, 0.7), 'upstairs': (-11, 23, 11, 0.3, 0.6), 'storage': (11, 29, 9, 0.2, 0.95)}
+         'forest': (-31, -3, 24, 0, 0.75), 'build': (0, 25, 26, 0, 0.72), 'furniture': (11, 23, 13, 0, 0.65), 'people': (0.5, 16.6, 6, 0, 1.15), 'all': (0, 2, 68, 0, 0.6)}
 with sync_playwright() as p:
     b = p.chromium.launch(); c = b.new_context(viewport={'width': 960, 'height': 600}); errors = []
     c.route('**/three.min.js', lambda r: r.fulfill(body=lib, content_type='application/javascript'))
@@ -32,8 +27,6 @@ with sync_playwright() as p:
     pg.add_style_tag(content='header,#hud,footer,#say,#toast,.tag{display:none!important}')
     for name, (x, z, rad, th, ph) in VIEWS.items():
         if len(sys.argv) > 2 and name not in sys.argv[2:]: continue
-        if name == 'upstairs':
-            pg.evaluate('(() => { const S = LG.app.state, G = LG.data.grid; Object.assign(S.chars.h, {x: G.x0 + 13, z: G.z0 + 5, y: 1.5, rot: 0, act: null}); })()')
         pg.evaluate(f'Object.assign(LG.app.world.view, {{follow: null, tx: {x}, tz: {z}, rad: {rad}, th: {th}, ph: {ph}}}); window.__shot = false; window.__shoot = true; 0')
         pg.wait_for_function('window.__shot', timeout=60000); pg.screenshot(path=str(out / (name + '.png')))
     b.close(); print('errors:', errors[:5])

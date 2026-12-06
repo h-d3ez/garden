@@ -37,9 +37,6 @@
       if (n.type === 'wood') { const q = E.add(S, 'materials', 'wood', 5 + (E.has(S, 'general', 'axe') ? 2 : 0)); msg = 'You collected ' + q + ' 🪵'; rare(S, 'acorn', 0.06); }
       else if (n.type === 'stone') { const q = E.add(S, 'materials', 'stone', 4 + (E.has(S, 'general', 'pickaxe') ? 2 : 0)); msg = 'You collected ' + q + ' 🪨'; if (LG.rand(S) < (E.has(S, 'general', 'pickaxe') ? 0.6 : 0.35)) msg += ' and ' + E.add(S, 'materials', 'iron', 1) + ' ⛓️'; rare(S, 'crystal', 0.06); }
       else if (n.type === 'sand') { msg = 'You collected ' + E.add(S, 'materials', 'sand', 4) + ' sand'; rare(S, 'relic', 0.05); }
-      else if (n.type === 'ore') { msg = 'You mined ' + E.add(S, 'materials', 'iron', 3 + (E.has(S, 'general', 'pickaxe') ? 1 : 0)) + ' ⛓️ and ' + E.add(S, 'materials', 'stone', 2) + ' 🪨'; rare(S, 'crystal', 0.15); }
-      else if (n.type === 'oldwood') { msg = 'You collected ' + E.add(S, 'materials', 'wood', 12 + (E.has(S, 'general', 'axe') ? 3 : 0)) + ' 🪵'; rare(S, 'acorn', 0.18); }
-      else if (n.type === 'bloom') { const kinds = ['rose', 'tulip', 'lavender', 'daisy', 'lily'], k = kinds[Math.floor(LG.rand(S) * kinds.length)]; msg = 'You collected ' + E.add(S, 'seeds', k, 3) + ' ' + D.crops[k].n.toLowerCase() + ' seeds ' + D.crops[k].e; rare(S, 'feather', 0.1); }
       else { msg = 'You collected ' + E.add(S, 'food', 'mushroom', winter ? 1 : 3) + ' 🍄'; rare(S, 'feather', 0.08); }
       LG.emit(S, 'toast', msg); } };
   const baseFishDone = defs.fish.done;
@@ -64,7 +61,6 @@
     if (at(S, slot, q.i, q.j, lv, q.e)) return 'Something is already there';
     if (lv > 0 && !cellEdges(S, i, j, lv - 1).some(Boolean)) return 'Upper floors need walls underneath';
     if (slot === 'roof' && !cellEdges(S, i, j, lv).some(Boolean)) return 'A roof needs a wall to rest on';
-    const why = LG.estate.spotRule(S, p, i, j, lv); if (why) return why;
     if (slot === 'object' && lv === 0) { const x = G.x0 + i * 2 + 1, z = G.z0 + j * 2 + 1; if ([S.chars.h, S.chars.l].some(m => Math.abs(m.x - x) < 0.9 && Math.abs(m.z - z) < 0.9)) return 'Someone is standing there'; }
     if (S.build.length >= 600) return 'That is as much as this land can hold';
     return null;
@@ -84,7 +80,6 @@
     const k = S.build.findIndex(b => b.id === id); if (k < 0) return no('Nothing to remove');
     const b = S.build[k], edges = s => cellEdges(S, b.i, b.j, s);
     if (slotOf(b.p) === 'edge' && S.build.some(o => o.lv === b.lv + 1)) return no('Remove the storey above first');
-    const why = LG.estate.keepRule(S, b); if (why) return no(why);
     S.build.splice(k, 1);
     const { bag, cost } = price(b.p); for (const m in cost) E.add(S, bag, m, cost[m]);
     bump(S); sync(S); return ok('Removed');
@@ -127,25 +122,25 @@
     const size = cells >= 16 ? 3 : cells >= 9 ? 2 : cells >= 4 ? 1 : 0;
     return { cells, tall, size, name: ['No new house yet', 'Starter house', 'Medium house', 'Large family house'][size] + (tall ? ', two storeys' : '') };
   }
-  const comfort = S => new Set([...S.build.filter(b => own(D.furn, b.p)).map(b => b.p), ...S.house.decor.filter(Boolean)]).size;
+  const comfort = S => new Set(S.build.filter(b => own(D.furn, b.p)).map(b => b.p)).size;
   const capBonus = S => S.build.filter(b => b.p === 'cabinet').length * 40;
 
   /* tell pathfinding about solid things that were built */
-  let navSig = null, navVersion = -1;
+  let navSig = null;
   function sync(S) {
     const list = [];
     for (const b of S.build) {
       if (b.lv) continue; const x = G.x0 + b.i * 2, z = G.z0 + b.j * 2, slot = slotOf(b.p);
       if (slot === 'edge' && D.pieces[b.p].solid) list.push(b.e === 'n' ? [x - 0.1, z - 0.15, x + 2.1, z + 0.15] : [x - 0.15, z - 0.1, x + 0.15, z + 2.1]);
-      else if (slot === 'object') list.push(LG.estate.objectBox(b));
+      else if (slot === 'object') list.push([x + 0.55, z + 0.55, x + 1.45, z + 1.45]);
     }
     if (S.unlocks.orchard) S.orchard.forEach((t, i) => { if (t.kind) { const p = D.orchardPos(i); list.push([p.x - 0.35, p.z - 0.35, p.x + 0.35, p.z + 0.35]); } });
-    const more = LG.estate.navParts(S), sig = JSON.stringify([list, more]);
-    if (sig !== navSig || navVersion !== LG.nav.version()) { navSig = sig; LG.nav.setExtra(list, more.open, more.upper, more.stairs); navVersion = LG.nav.version(); }
+    const sig = JSON.stringify(list);
+    if (sig !== navSig) { navSig = sig; LG.nav.setExtra(list); }
   }
 
   const piece = (S, id) => S.build.find(b => b.id === id);
-  const use = (label, anim, kind, extra) => Object.assign({ label, anim, spot: (S, w, id) => { const b = piece(S, id); return b ? LG.estate.beside(S, b) : null; },
+  const use = (label, anim, kind, extra) => Object.assign({ label, anim, spot: (S, w, id) => { const b = piece(S, id); if (!b || b.lv) return null; return { x: G.x0 + b.i * 2 + 1, z: G.z0 + b.j * 2 + 1.75, face: 0 }; },
     check: (S, w, id) => { const b = piece(S, id); return !b || D.furn[b.p] === undefined || D.furn[b.p].use !== kind ? 'That is no longer there' : null; } }, extra);
   Object.assign(defs, {
     bunk: use('Sleeping', 'sleep', 'bunk', { dur: Infinity, tick: (S, w, m) => gain(S.chars[w], { energy: m * 0.22 }), until: (S, w) => { const p = S.chars[w], h = LG.clock(S).hour; return p.energy >= 99 && !(h >= 21 || h < 6) || p.hunger < 8 || p.thirst < 8; } }),
@@ -158,7 +153,7 @@
   const PREGNANCY = 4320, BABY = 4320, TODDLER = 11520, MAX_KIDS = 3;
   const stage = k => k.age < BABY ? 'baby' : k.age < TODDLER ? 'toddler' : 'child';
   const kidBy = (S, id) => S.kids.find(k => k.id === id);
-  const cribs = S => S.furniture.crib + S.build.filter(b => b.p === 'crib').length + S.house.decor.filter(k => k === 'crib').length;
+  const cribs = S => S.furniture.crib + S.build.filter(b => b.p === 'crib').length;
   const maxKids = S => Math.min(MAX_KIDS, 1 + home(S).size);
   function familyBlock(S) {
     if (S.preg > 0) return 'A baby is already on the way';
@@ -168,7 +163,7 @@
     if (R.score(S) < 70) return 'Grow closer first (relationship ' + R.score(S) + ' of 70)';
     return null;
   }
-  defs.family = { label: 'Talking about a baby', anim: 'hug', dur: 40, social: true, spot: (S, w) => { const o = S.chars[A.other(w)]; return { x: o.x + 0.9, z: o.z, y: o.y || 0, face: -Math.PI / 2 }; },
+  defs.family = { label: 'Talking about a baby', anim: 'hug', dur: 40, social: true, spot: (S, w) => { const o = S.chars[A.other(w)]; return { x: o.x + 0.9, z: o.z, face: -Math.PI / 2 }; },
     check: (S, w) => { const o = S.chars[A.other(w)]; if (!o.alive) return NAME[A.other(w)] + ' is gone'; if (o.act && (o.act.social || o.act.stage === 'do' && (o.act.type === 'sleep' || S.coop))) return NAME[A.other(w)] + ' is busy'; return familyBlock(S); },
     done: S => { if (familyBlock(S)) return; S.preg = PREGNANCY; bump(S); R.change(S, { love: 8, affection: 6, harmony: 6 }); R.remember(S, 'We decided to grow our family'); LG.emit(S, 'toast', 'A baby is on the way! About three days to go. Liqah needs extra food and rest.'); } };
 
@@ -184,7 +179,7 @@
       S.preg -= m;
       if (S.preg <= 0) { S.preg = 0; const kid = newKid(S); S.kids.push(kid); bump(S); R.change(S, { love: 10, harmony: 10 }); gain(S.chars.h, { happiness: 20 }); gain(S.chars.l, { happiness: 20, energy: -20 }); R.remember(S, kid.name + ' was born'); LG.emit(S, 'toast', 'Welcome, little ' + kid.name + '! 👶'); }
     }
-    const toys = S.build.some(b => b.p === 'toybox') || S.furniture.toybox > 0 || S.house.decor.includes('toybox');
+    const toys = S.build.some(b => b.p === 'toybox') || S.furniture.toybox > 0;
     for (const q of S.kids) {
       const was = stage(q); q.age += m * (off ? 0.5 : 1); const st = stage(q);
       if (st !== was) { bump(S); R.remember(S, q.name + ' is now a ' + st); LG.emit(S, 'toast', q.name + ' has grown into a ' + st + ' 🎉'); }
@@ -294,8 +289,6 @@
       case 'make': return make(S, who, a.k);
       case 'unlock': return unlock(S, a.k);
       case 'rename': return rename(S, a.id, a.name);
-      case 'paint': return LG.estate.paint(S, a.what, a.id, a.c);
-      case 'decor': return LG.estate.decorate(S, a.slot, a.k);
       default: return no('Unknown request');
     }
   }
@@ -320,7 +313,6 @@
     if (S.supplies.ball > 0) S.pets.forEach(p => { p.happiness = c(p.happiness + h * 0.6); });
     S.pets.forEach(p => { if (p.acc === 'collar') p.affection = c(p.affection + h * 0.2); });
     kids(S, m);
-    LG.estate.settle(S);
   }
   function aiOptions(S, who, add) {
     const p = S.chars[who];

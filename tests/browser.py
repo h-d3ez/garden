@@ -100,50 +100,6 @@ with sync_playwright() as p:
     click('#nav [data-a="menu"]'); click('[data-c="music"][data-a="off"]'); assert ev('!LG.app.audio.musicOn()'); click('[data-c="music"][data-a="on"]'); click('[data-c="gfx"][data-a="low"]'); assert ev('LG.app.gfx.choice()') == 'low'; click('[data-c="gfx"][data-a="auto"]'); click('#panel .x')
     ev('LG.app.speed = 3; 0'); pg.wait_for_timeout(1200); assert pg.locator('#fatal').is_hidden()
     ev('LG.app.speed = 1; LG.app.save()'); pg.reload(); pg.wait_for_timeout(800); assert ev('LG.app.state.kids[0].name') == 'Sami' and ev('LG.app.state.build.length') > 20
-    # soil and plant disease
-    def popup(text): pg.locator('#popup [data-c="do"]', has_text=text).first.click(); pg.wait_for_timeout(200)
-    def open_on(js): ev(f'window.__pickPoint = null; window.__pickFind = o => {js}; 0'); pg.mouse.click(640, 400); pg.wait_for_timeout(300); ev('window.__pickFind = null; 0')
-    def run(minutes=200): ev(f'(() => {{ const s = LG.app.state; for (let i = 0; i < {minutes} && s.chars.h.act; i++) {{ LG.actions.update(s, "h", 0.5); LG.actions.update(s, "l", 0.5); LG.homestead.sync(s); LG.estate.settle(s); s.time += 0.5; }} }})()'); pg.wait_for_timeout(450)
-    ev('LG.app.speed = 0; (() => { const s = LG.app.state; s.coins = 3000; s.kids = []; for (const w of ["h","l"]) Object.assign(s.chars[w], {act: null, energy: 90, hunger: 90, thirst: 90, temper: 0}); s.chars.l.x = -6; s.chars.l.z = -2.5; s.supplies.remedy = 0; Object.assign(s.plots[0], {crop: "tomato", growth: 100, water: 70, health: 80, sick: "blight", dead: false}); Object.assign(s.plots[1], LG.state.emptyPlot()); })()')
-    click('#nav [data-a="shop"]'); click('[data-c="shoptab"][data-a="seed"]'); click('[data-c="shopbuy"][data-a="supplies:remedy:1"]'); click('[data-c="shopbuy"][data-a="supplies:compost:1"]'); click('#panel .x')
-    open_on('o.userData.kind === "plot" && o.userData.i === 0'); assert 'Sick with blight' in pg.locator('#popup').inner_text()
-    if shots: pg.screenshot(path=str(shots / 'sick.png'))
-    popup('Treat'); run(); assert ev('LG.app.state.plots[0].sick') == ''
-    open_on('o.userData.kind === "plot" && o.userData.i === 1'); popup('Prepare soil'); assert 'Prepare the soil' in pg.locator('#popup').inner_text()
-    popup('compost'); run(); assert ev('LG.app.state.plots[1].compost') == 3
-    # bridge to the north meadow
-    ev('Object.assign(LG.app.state.materials, {wood: 150, stone: 80, brick: 30, glass: 30, sand: 0, iron: 0}); 0')
-    open_on('o.userData.kind === "bridge" && o.userData.i === 1'); popup('Build the bridge'); run(600); assert ev('LG.app.state.bridges[1]')
-    open_on('o.userData.kind === "bridge" && o.userData.i === 1'); popup('Cross over'); run(600); assert ev('LG.app.state.chars.h.z < LG.data.river.z0'), ev('LG.app.state.chars.h.z')
-    click('#nav [data-a="world"]'); assert 'North meadow' in pg.locator('#panel').inner_text(); click('#panel [data-c="collect"][data-a="ore"]'); run(600); assert ev('LG.app.state.materials.iron') >= 3
-    # separate storage building
-    cap = ev('LG.economy.cap(LG.app.state, "materials")'); ev('LG.homestead.command(LG.app.state, "h", {op: "place", p: "shed", i: 21, j: 5, lv: 0, side: 0}); 0'); pg.wait_for_timeout(300)
-    assert ev('LG.economy.cap(LG.app.state, "materials")') == cap + 250
-    shed = ev('LG.app.state.build.find(b => b.p === "shed").id'); open_on(f'o.userData.kind === "built" && o.userData.id === {shed}'); popup('Open storage'); assert 'Materials' in pg.locator('#panel').inner_text(); click('#panel .x')
-    # climbing to an upper floor and back
-    ev('Object.assign(LG.app.state.materials, {wood: 200, stone: 60, brick: 20, glass: 30}); Object.assign(LG.app.state.chars.h, {x: -6, z: -2.5, y: 0, act: null}); 0')
-    assert ev('LG.homestead.command(LG.app.state, "h", {op: "blueprint", name: "tall", i: 15, j: 1}).ok'); pg.wait_for_timeout(400)
-    stairs = ev('LG.app.state.build.filter(b => b.p === "stairs").pop().id'); open_on(f'o.userData.kind === "built" && o.userData.id === {stairs}'); popup('Go upstairs'); run(900)
-    assert ev('LG.app.state.chars.h.y') == 1.5
-    if shots: pg.screenshot(path=str(shots / 'upstairs.png'))
-    before = ev('LG.app.state.chars.h.x'); ev('LG.app.speed = 1; 0'); pg.keyboard.down('a'); pg.wait_for_timeout(400); pg.keyboard.up('a'); ev('LG.app.speed = 0; 0')
-    assert ev('LG.app.state.chars.h.x') < before and ev('LG.app.state.chars.h.y') == 1.5
-    ev('window.__pickPoint = {x: 9, z: 23}; 0'); pg.mouse.click(640, 400); pg.wait_for_timeout(200); assert ev('LG.app.state.chars.h.act.type === "walk" && LG.app.state.chars.h.act.path.every(q => q.y === 1.5)'); run()
-    pg.wait_for_timeout(400); click('#quick [data-c="downstairs"]'); run(900); assert ev('LG.app.state.chars.h.y') == 0
-    # redecorating the first house
-    open_on('o.userData.kind === "furn" && o.userData.id === "sofa"'); popup('Redecorate')
-    click('#panel [data-c="paint"][data-a="wall::3"]'); click('#panel [data-c="paint"][data-a="floor:0:4"]'); click('#panel [data-c="paint"][data-a="furn:sofa:2"]')
-    assert ev('JSON.stringify([LG.app.state.house.wall, LG.app.state.house.floors[0], LG.app.state.house.tint.sofa])') == '[3,4,2]'
-    ev('LG.app.state.furniture.plant = 1; 0'); pg.wait_for_timeout(500); click('#panel [data-c="decor"][data-a="0:plant"]'); assert ev('LG.app.state.house.decor[0]') == 'plant'
-    if shots: pg.screenshot(path=str(shots / 'decor.png'))
-    click('#panel .x')
-    # animals grow up, and voices can be switched
-    ev('LG.economy.buy(LG.app.state, "pet", "dog"); 0'); click('#nav [data-a="pets"]'); assert 'Puppy' in pg.locator('#panel').inner_text() and 'Growing' in pg.locator('#panel').inner_text()
-    ev('LG.app.state.pets.forEach(p => p.age = LG.data.petGrow.adult); 0'); pg.wait_for_timeout(500); assert 'Growing' not in pg.locator('#panel').inner_text(); click('#panel .x')
-    click('#nav [data-a="menu"]'); click('[data-c="voice"][data-a="off"]'); assert ev('!LG.app.voice.enabled() && localStorage.getItem("lg-voice") === "0"'); click('[data-c="voice"][data-a="on"]'); click('#panel .x')
-    ev('for (const t of ["Liqah: “Aww, I needed that hug 🤗”", "Hamdhan: “Hi”", "Narration only"]) LG.app.voice.line(t); ["cat","dog","duck","chicken","bunny"].forEach(k => LG.app.audio.animal(k, 0.5)); LG.app.audio.cry(); LG.app.voice.watch(LG.app.state, m => m); 0')
-    ev('LG.app.speed = 3; 0'); pg.wait_for_timeout(900); assert pg.locator('#fatal').is_hidden()
-    ev('LG.app.speed = 1; LG.app.save()'); pg.reload(); pg.wait_for_timeout(800); assert ev('LG.app.state.bridges[1] && LG.app.state.house.wall === 3 && LG.app.state.house.decor[0] === "plant"')
     # every mood label at once must stay inside its box
     ev('LG.app.speed = 0; for (const w of ["h","l"]) Object.assign(LG.app.state.chars[w], {depressed: true, hunger: 5, energy: 5, thirst: 5, health: 20, temper: 90}); 0')
     for w, h in [(1280, 800), (320, 568), (740, 360)]:

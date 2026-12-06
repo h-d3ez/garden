@@ -1,6 +1,6 @@
 /* Minimal stand-in for three.js, used ONLY to exercise game and UI code in tests without network access. Draws nothing. */
 (function () {
-  class V3 { constructor(x = 0, y = 0, z = 0) { this.x = x; this.y = y; this.z = z; } set(x, y, z) { this.x = x; this.y = y; this.z = z; return this; } setScalar(v) { return this.set(v, v, v); } copy(o) { return this.set(o.x, o.y, o.z); } distanceTo(o) { return Math.hypot(this.x - o.x, this.y - o.y, this.z - o.z); } project() { this.x = Math.max(-1, Math.min(1, this.x / 30)); this.y = 0; this.z = 0.5; return this; } }
+  class V3 { constructor(x = 0, y = 0, z = 0) { this.x = x; this.y = y; this.z = z; } set(x, y, z) { this.x = x; this.y = y; this.z = z; return this; } setScalar(v) { return this.set(v, v, v); } copy(o) { return this.set(o.x, o.y, o.z); } project() { this.x = Math.max(-1, Math.min(1, this.x / 30)); this.y = 0; this.z = 0.5; return this; } }
   class O { constructor() { this.position = new V3(); this.rotation = new V3(); this.scale = new V3(1, 1, 1); this.children = []; this.userData = {}; this.visible = true; this.parent = null; } add(...a) { a.forEach(c => { c.parent = this; this.children.push(c); }); } remove(c) { const i = this.children.indexOf(c); if (i >= 0) this.children.splice(i, 1); } lookAt() {} updateProjectionMatrix() {} }
   class Color { constructor(h = 0) { this.h = h; } setHex(h) { this.h = h; return this; } lerp() { return this; } copy(c) { this.h = c.h; return this; } }
   class Mat { constructor(o = {}) { Object.assign(this, o); this.color = new Color(o.color); } }

@@ -48,7 +48,6 @@
     const audio = app.audio = LG.audio.create(store);
     ['pointerdown', 'keydown'].forEach(n => addEventListener(n, () => audio.unlock()));
     document.addEventListener('visibilitychange', () => audio.pause(document.hidden));
-    app.voice = LG.voice.create(store, audio);
     const ui = LG.ui.create(app);
     const mp = app.mp = LG.multiplayer.create(app, ui, store);
     app.swap = swap; app.over = over;
@@ -91,8 +90,8 @@
       if (!pts.delete(e.pointerId) || e.type === 'pointercancel' || moved > 8 || pts.size) return;
       if (ui.build.building()) { const g = app.world.ground(e.clientX, e.clientY); if (g) { ui.build.tap(g); ui.render(); } return; }
       const t = app.world.pick(e.clientX, e.clientY); if (!t) return;
-      if (t.kind === 'ground') { ui.close(); if (!LG.nav.blocked(t.x, t.z, t.y)) ui.run('walk', { x: t.x, z: t.z, y: t.y || 0 }); }
-      else { if (t.kind === 'pet') { const q = app.state.pets.find(p => p.id === t.id); if (q) audio.animal(q.type, LG.estate.petSize(q)); } ui.openMenu(t); }
+      if (t.kind === 'ground') { ui.close(); if (!LG.nav.blocked(t.x, t.z)) ui.run('walk', { x: t.x, z: t.z }); }
+      else ui.openMenu(t);
     };
     canvas.addEventListener('pointerup', up); canvas.addEventListener('pointercancel', up);
     canvas.addEventListener('wheel', e => { app.world.zoom(Math.exp(e.deltaY * 0.001)); e.preventDefault(); }, { passive: false });
@@ -114,7 +113,7 @@
       const th = app.world.view.th, x = (ix * Math.cos(th) + iz * Math.sin(th)) / n, z = (-ix * Math.sin(th) + iz * Math.cos(th)) / n;
       LG.actions.stop(S, me);
       const step = dt * (p.energy < 20 || p.hunger < 15 ? 1.9 : 3.2), nx = p.x + x * step, nz = p.z + z * step;
-      if (!LG.nav.blocked(nx, p.z, p.y)) p.x = nx; if (!LG.nav.blocked(p.x, nz, p.y)) p.z = nz;
+      if (!LG.nav.blocked(nx, p.z)) p.x = nx; if (!LG.nav.blocked(p.x, nz)) p.z = nz;
       p.rot = Math.atan2(x, z); app.world.people[me].manual = 0.1; app.world.view.follow = me; mp.drove(p);
     }
 
@@ -146,8 +145,8 @@
           if (app.speed && mp.simulates() && (mp.active() || $('modal').hidden)) LG.sim.advance(app.state, dt * LG.data.MIN_PER_SEC * app.speed);
           drive(dt); gfx.frame(now); LG.homestead.sync(app.state);
           const anims = app.world.update(app.state, t, dt, mp.poses());
-          for (const w in tags) { const r = app.world.people[w].root.position, s = app.world.screen(r.x, r.y + (anims[w] === 'sleep' ? 1.5 : 2.3), r.z), el = tags[w]; el.hidden = !s.ok; el.style.transform = `translate(${s.x}px,${s.y}px) translate(-50%,-100%)`; const a = app.state.chars[w].act, words = mp.bubble(w); el.classList.toggle('talking', !!words); el.textContent = (w === 'h' ? 'Hamdhan' : 'Liqah') + (words ? ': ' + words : '') + (anims[w] === 'yell' || anims[w] === 'stomp' || app.state.chars[w].temper >= 70 && anims[w] !== 'sleep' ? ' 💢' : '') + (anims[w] === 'sleep' ? ' 💤' : anims[w] === 'hug' || anims[w] === 'kiss' ? ' 💕' : anims[w] === 'eat' ? ' 🍽️' : a && a.type === 'nap' ? ' 😵' : ''); }
-          uiT -= dt; if (uiT <= 0) { uiT = 0.35; ui.render(); audio.ambient(app.state); app.voice.watch(app.state, ui.say.quiet); }
+          for (const w in tags) { const r = app.world.people[w].root.position, s = app.world.screen(r.x, anims[w] === 'sleep' ? 1.5 : 2.3, r.z), el = tags[w]; el.hidden = !s.ok; el.style.transform = `translate(${s.x}px,${s.y}px) translate(-50%,-100%)`; const a = app.state.chars[w].act, words = mp.bubble(w); el.classList.toggle('talking', !!words); el.textContent = (w === 'h' ? 'Hamdhan' : 'Liqah') + (words ? ': ' + words : '') + (anims[w] === 'yell' || anims[w] === 'stomp' || app.state.chars[w].temper >= 70 && anims[w] !== 'sleep' ? ' 💢' : '') + (anims[w] === 'sleep' ? ' 💤' : anims[w] === 'hug' || anims[w] === 'kiss' ? ' 💕' : anims[w] === 'eat' ? ' 🍽️' : a && a.type === 'nap' ? ' 😵' : ''); }
+          uiT -= dt; if (uiT <= 0) { uiT = 0.35; ui.render(); audio.ambient(app.state); }
         }
       } catch (e) { console.error(e); fail('Something went wrong: ' + e.message + ' — reload to continue from your last save.'); return; }
       requestAnimationFrame(frame);

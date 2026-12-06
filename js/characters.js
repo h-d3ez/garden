@@ -128,9 +128,7 @@
     const r = o.root, b = o.body;
     if (o.px === null || Math.hypot(at.x - o.px, at.z - o.pz) > 4) { o.px = at.x; o.pz = at.z; }
     const k = 1 - Math.pow(pose ? 1e-9 : 0.0001, dt); o.px += (at.x - o.px) * k; o.pz += (at.z - o.pz) * k;
-    const high = pose && pose.y !== undefined ? pose.y : p.y || 0; // the storey, or part-way up a staircase
-    o.py = o.py === undefined || Math.abs(high - o.py) > 1.2 ? high : o.py + (high - o.py) * Math.min(1, dt * 14);
-    r.position.set(o.px, o.py, o.pz);
+    r.position.set(o.px, 0, o.pz);
     let turn = (anim === 'flinch' ? Math.atan2(q.x - at.x, q.z - at.z) : at.rot) - r.rotation.y; turn = Math.atan2(Math.sin(turn), Math.cos(turn)); r.rotation.y += turn * Math.min(1, dt * 10);
     /* reset pose */
     b.position.set(0, 0, 0); b.rotation.set(0, 0, 0); o.head.rotation.set(0, 0, 0);
@@ -165,16 +163,13 @@
       b.position.y = s(t * 2) * 0.008; o.head.rotation.y = s(t * 0.6 + (o.who === 'l' ? 2 : 0)) * 0.35; o.head.rotation.x = p.happiness < 30 || p.depressed ? 0.3 : 0;
     } else if (anim === 'sit' || anim === 'bathe') {
       b.position.y = anim === 'bathe' ? -0.25 : -0.12; o.legs.forEach(x => x.rotation.x = -1.45); o.arms.forEach(x => x.rotation.x = -0.5); o.head.rotation.z = s(t) * 0.06;
-      if (anim === 'bathe' && a && a.type === 'bathe') { r.position.set(D.spots.bath.x, 0.1, -13.1); r.rotation.y = 0; o.arms[1].rotation.x = -2 + s(t * 6) * 0.3; }
+      if (anim === 'bathe') { r.position.set(D.spots.bath.x, 0.1, -13.1); r.rotation.y = 0; o.arms[1].rotation.x = -2 + s(t * 6) * 0.3; }
       const doingNow = a && a.type === 'engaged' ? S.chars[LG.actions.other(o.who)].act : a;
       if (doingNow && doingNow.type === 'date') b.position.y = -0.47;
       if (a && a.type === 'relax') r.position.x = -10.72;
     } else if (anim === 'sleep') {
       const lie = a && a.type === 'sleep' ? D.spots.bed.lie[o.who] : null;
-      const own = a && a.type === 'bunk' && a.stage === 'do' ? S.build.find(q => q.id === a.target) : null; // in a bed you placed yourself
-      if (lie) r.position.set(lie.x, 0.62, lie.z + 0.75);
-      else if (own) r.position.set(D.grid.x0 + own.i * 2 + 1, own.lv * D.grid.storey + 0.62, D.grid.z0 + own.j * 2 + 1.75);
-      else r.position.y += 0.22;
+      if (lie) r.position.set(lie.x, 0.62, lie.z + 0.75); else r.position.y = 0.22;
       r.rotation.y = 0; b.rotation.x = -Math.PI / 2; b.position.z = s(t * 1.6) * 0.01;
     } else if (anim === 'eat') {
       o.props.food.visible = true; o.arms[1].rotation.x = -1.7 + s(t * 5) * 0.45; o.arms[1].rotation.z = -0.25; o.head.rotation.x = 0.12;

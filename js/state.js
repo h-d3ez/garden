@@ -5,7 +5,7 @@
   const KEY = 'liqahs-garden-v2', BACKUP = KEY + '-backup', MANUAL = KEY + '-manual', V1 = 'liqahs-garden-v1';
   const zero = (obj, over = {}) => Object.assign(Object.fromEntries(Object.keys(obj).map(k => [k, 0])), over);
 
-  const character = (x, z) => ({ x, z, y: 0, rot: 0, alive: true, hunger: 80, thirst: 80, energy: 85, hygiene: 85, social: 70, happiness: 72, health: 100,
+  const character = (x, z) => ({ x, z, rot: 0, alive: true, hunger: 80, thirst: 80, energy: 85, hygiene: 85, social: 70, happiness: 72, health: 100,
     creativity: 60, temper: 0, act: null, depressed: false, lowMood: 0, goodMood: 0, thought: '' });
 
   function create(difficulty = 'normal', seed = (Date.now() >>> 0)) {
@@ -16,7 +16,7 @@
       rel: { love: 55, affection: 55, trust: 60, harmony: 70, argument: false, apartFor: 0, memories: [], log: [], cool: {}, recent: [] },
       food: zero({ ...D.crops, meal: 0, bread: 0, egg: 0, fish: 0, berries: 0, mushroom: 0, ...D.fruits }, { bread: 3, meal: 1 }),
       seeds: zero({ ...D.crops, ...D.fruits }, { carrot: 4, tomato: 2, sunflower: 1, potato: 1 }),
-      supplies: zero({ petfood: 0, ...D.supplies }, { petfood: 4, remedy: 2, compost: 1 }),
+      supplies: zero({ petfood: 0, ...D.supplies }, { petfood: 4 }),
       materials: zero(D.materials, { wood: 12, stone: 6 }), furniture: zero(D.furn), wardrobe: zero(D.clothes), general: zero(D.general),
       wear: { h: { top: null, hat: null, shoes: null }, l: { top: null, hat: null, shoes: null } },
       unlocks: { orchard: false, flowers: false }, orchard: Array.from({ length: D.ORCHARD }, emptyTree), beds: Array.from({ length: D.BEDS }, () => emptyPlot()),
@@ -24,27 +24,13 @@
       plots: Array.from({ length: D.START_PLOTS }, () => emptyPlot()),
       bushes: D.bushes.map(() => 0), // game time at which each bush is ripe again
       pets: [], nextPet: 1, yard: { feed: 0, water: 60 },
-      house: { clean: 90, wall: 0, floors: D.rooms.map(() => 0), tint: zero(Object.fromEntries(D.tintable.map(k => [k, 0]))), decor: D.decorSpots.map(() => '') },
-      bridges: D.bridges.map(() => false),
+      house: { clean: 90 },
       chores: { day: 1, done: {}, last: null },
       selectedSeed: 'carrot', look: { scarf: false }, aidDay: 0,
       gameOver: null, savedAt: Date.now()
     };
   }
-  /* soil '' means the ground's own soil; compost counts the crops it still feeds */
-  function emptyPlot() { return { crop: null, growth: 0, water: 0, health: 100, dead: false, fert: false, soil: '', compost: 0, sick: '', immune: 0 }; }
-  /* a plot between crops keeps its ground */
-  function resetPlot(p, over) { const { soil, compost, immune } = p; return Object.assign(p, emptyPlot(), { soil, compost, immune }, over); }
-  function cleanPlot(raw) {
-    const q = conform(emptyPlot(), raw);
-    if (!has(D.soils, q.soil)) q.soil = '';
-    q.compost = Math.max(0, Math.min(3, Math.floor(q.compost))); q.immune = Math.max(0, q.immune);
-    if (!has(D.crops, q.crop)) return Object.assign(emptyPlot(), { soil: q.soil, compost: q.compost, immune: q.immune });
-    q.water = LG.clamp(q.water); q.health = LG.clamp(q.health); q.growth = Math.max(0, q.growth);
-    if (!has(D.diseases, q.sick) || q.dead) q.sick = '';
-    return q;
-  }
-  const has = (o, k) => typeof k === 'string' && Object.prototype.hasOwnProperty.call(o, k);
+  function emptyPlot() { return { crop: null, growth: 0, water: 0, health: 100, dead: false, fert: false }; }
   function emptyTree() { return { kind: null, age: 0, water: 0, fruit: 0 }; }
 
   /* Merge untrusted data onto a trusted template: wrong types and non-finite numbers fall back. */
@@ -75,24 +61,24 @@
     for (const id of ['h', 'l']) {
       const p = S.chars[id];
       for (const k of ['hunger', 'thirst', 'energy', 'hygiene', 'social', 'happiness', 'health', 'creativity', 'temper']) p[k] = c(p[k]);
-      p.x = c(p.x, D.bounds.x0, D.bounds.x1); p.z = c(p.z, D.bounds.z0, D.bounds.z1); p.y = c(p.y, 0, (D.grid.levels - 1) * D.grid.storey);
+      p.x = c(p.x, D.bounds.x0, D.bounds.x1); p.z = c(p.z, D.bounds.z0, D.bounds.z1);
       p.act = options.live ? liveAct(raw.chars[id] && raw.chars[id].act) : null;
     }
     for (const k of ['love', 'affection', 'trust', 'harmony']) S.rel[k] = c(S.rel[k]);
     S.rel.memories = S.rel.memories.filter(m => m && typeof m.t === 'string').slice(-60);
     S.rel.log = S.rel.log.filter(m => m && typeof m.t === 'string').slice(-30);
-    S.plots = S.plots.slice(0, D.MAX_PLOTS).map(cleanPlot);
+    S.plots = S.plots.slice(0, D.MAX_PLOTS).map(p => { const q = conform(emptyPlot(), p); if (!D.crops[q.crop]) return emptyPlot(); q.water = c(q.water); q.health = c(q.health); q.growth = Math.max(0, q.growth); return q; });
     while (S.plots.length < D.START_PLOTS) S.plots.push(emptyPlot());
     S.pets = S.pets.filter(p => p && D.pets[p.type]).slice(0, D.MAX_PETS).map(p => {
-      const q = conform(newPet(tpl, p.type), p); q.age = Number.isFinite(p.age) ? Math.max(0, p.age) : D.petGrow.adult; // animals from older saves are grown
-      q.acc = p.acc === 'collar' || p.acc === 'bow' ? p.acc : null;
+      const q = conform(newPet(tpl, p.type), p); q.acc = p.acc === 'collar' || p.acc === 'bow' ? p.acc : null;
       for (const k of ['hunger', 'thirst', 'happiness', 'health', 'energy', 'affection', 'clean']) q[k] = c(q[k]);
       return q;
     });
-    S.beds = tpl.beds.map((_, i) => cleanPlot(S.beds[i]));
+    const plot = p => { const q = conform(emptyPlot(), p); if (!D.crops[q.crop]) return emptyPlot(); q.water = c(q.water); q.health = c(q.health); q.growth = Math.max(0, q.growth); return q; };
+    S.beds = tpl.beds.map((_, i) => plot(S.beds[i]));
     S.orchard = tpl.orchard.map((_, i) => { const t = conform(emptyTree(), S.orchard[i]); if (!Object.prototype.hasOwnProperty.call(D.fruits, t.kind)) return emptyTree(); t.water = c(t.water); t.age = Math.max(0, t.age); t.fruit = Math.max(0, t.fruit); return t; });
     S.nodes = D.nodes.map((_, i) => Number.isFinite(S.nodes[i]) ? Math.max(0, S.nodes[i]) : 0);
-    const int = (v, n) => Number.isInteger(v) && v >= 0 && v < n;
+    const has = (o, k) => typeof k === 'string' && Object.prototype.hasOwnProperty.call(o, k), int = (v, n) => Number.isInteger(v) && v >= 0 && v < n;
     S.build = S.build.filter(b => b && (has(D.pieces, b.p) || has(D.furn, b.p)) && Number.isInteger(b.id) && int(b.i, D.grid.cols + 1) && int(b.j, D.grid.rows + 1) && int(b.lv, D.grid.levels) && ['', 'n', 'w'].includes(b.e)).slice(0, 600).map(b => ({ id: b.id, p: b.p, i: b.i, j: b.j, lv: b.lv, e: b.e }));
     S.nextBuild = Math.max(S.nextBuild, ...S.build.map(b => b.id + 1), 1);
     for (const id of ['h', 'l']) for (const slot in S.wear[id]) { const k = S.wear[id][slot]; if (!has(D.clothes, k) || D.clothes[k].slot !== slot) S.wear[id][slot] = null; }
@@ -109,12 +95,6 @@
     if (!D.crops[S.selectedSeed]) S.selectedSeed = 'carrot';
     S.yard.feed = c(S.yard.feed, 0, 20); S.yard.water = c(S.yard.water);
     S.house.clean = c(S.house.clean);
-    const pick = (v, list) => Number.isInteger(v) && v >= 0 && v < list.length ? v : 0;
-    S.house.wall = pick(S.house.wall, D.paints.wall);
-    S.house.floors = D.rooms.map((_, i) => pick(S.house.floors[i], D.paints.floor));
-    for (const k in S.house.tint) S.house.tint[k] = pick(S.house.tint[k], D.paints.furn);
-    S.house.decor = D.decorSpots.map((_, i) => D.decorKinds.includes(S.house.decor[i]) ? S.house.decor[i] : '');
-    S.bridges = D.bridges.map((_, i) => S.bridges[i] === true);
     S.bushes = D.bushes.map((_, i) => Number.isFinite(S.bushes[i]) ? Math.max(0, S.bushes[i]) : 0);
     if (S.gameOver && typeof S.gameOver !== 'string') S.gameOver = null;
     return S;
@@ -122,7 +102,7 @@
 
   function liveAct(a) {
     if (!a || typeof a !== 'object' || !Object.prototype.hasOwnProperty.call(LG.actions.defs, a.type) || (a.stage !== 'walk' && a.stage !== 'do')) return null;
-    const path = Array.isArray(a.path) ? a.path.filter(q => q && Number.isFinite(q.x) && Number.isFinite(q.z)).slice(0, 200).map(q => Number.isFinite(q.y) ? { x: q.x, z: q.z, y: q.y } : { x: q.x, z: q.z }) : [];
+    const path = Array.isArray(a.path) ? a.path.filter(q => q && Number.isFinite(q.x) && Number.isFinite(q.z)).slice(0, 200) : [];
     const o = { type: a.type, stage: a.stage, path, t: Number.isFinite(a.t) ? a.t : 0, target: a.target === undefined ? null : a.target, extra: typeof a.extra === 'string' ? a.extra : null,
       social: a.social === true, run: a.run === true, walked: Number.isFinite(a.walked) ? a.walked : 0 };
     if (Number.isFinite(a.face)) o.face = a.face;
@@ -132,7 +112,7 @@
   function newPet(S, type) {
     const id = S.nextPet++;
     return { id, type, name: D.pets[type].n + ' ' + id, hunger: 70, thirst: 70, happiness: 70, health: 100, energy: 80, affection: 30, clean: 90,
-      x: -10.5 + (id % 5 - 2) * 1.2, z: 9, rot: 0, mode: 'idle', tx: -10.5, tz: 9, timer: 0, egg: 0, hasEgg: false, found: 0, age: 0 };
+      x: -10.5 + (id % 5 - 2) * 1.2, z: 9, rot: 0, mode: 'idle', tx: -10.5, tz: 9, timer: 0, egg: 0, hasEgg: false, found: 0 };
   }
 
   /* Bring a save from the original single-file game across. */
@@ -145,11 +125,11 @@
     }
     const t = { carrot: 15, tomato: 25, strawberry: 35, sunflower: 30 };
     (o.plots || []).slice(0, D.START_PLOTS).forEach((p, i) => {
-      if (p && D.crops[p.c]) S.plots[i] = Object.assign(emptyPlot(), { crop: p.c, growth: Math.min(1, (p.p || 0) / t[p.c]) * D.crops[p.c].grow, water: 70 });
+      if (p && D.crops[p.c]) S.plots[i] = { crop: p.c, growth: Math.min(1, (p.p || 0) / t[p.c]) * D.crops[p.c].grow, water: 70, health: 100, dead: false };
     });
     if (Number.isFinite(o.hunger)) S.chars.h.hunger = LG.clamp(Math.max(40, o.hunger));
     if (Number.isFinite(o.joy)) S.chars.h.happiness = LG.clamp(Math.max(40, o.joy));
-    (o.pets || []).forEach(p => { if (p && D.pets[p.k] && S.pets.length < D.MAX_PETS) S.pets.push(Object.assign(newPet(S, p.k), { age: D.petGrow.adult })); });
+    (o.pets || []).forEach(p => { if (p && D.pets[p.k] && S.pets.length < D.MAX_PETS) S.pets.push(newPet(S, p.k)); });
     return S;
   }
 
@@ -192,5 +172,5 @@
     return { state: create(), source: 'new', problems };
   }
 
-  LG.state = { emptyTree, liveAct, choose, VERSION, KEY, BACKUP, MANUAL, V1, create, validate, migrateV1, save, load, parse, serialize, newPet, emptyPlot, resetPlot };
+  LG.state = { emptyTree, liveAct, choose, VERSION, KEY, BACKUP, MANUAL, V1, create, validate, migrateV1, save, load, parse, serialize, newPet, emptyPlot };
 })(globalThis.LG = globalThis.LG || {});

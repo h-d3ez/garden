@@ -40,19 +40,14 @@
       if (g) { g.font = '600 30px Fredoka, system-ui, sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.lineWidth = 6; g.strokeStyle = 'rgba(255,255,255,.9)'; g.strokeText(text, 128, 32); g.fillStyle = '#4a3b5c'; g.fillText(text, 128, 32); }
       const s = new THREE.Sprite(new THREE.SpriteMaterial({ map: new THREE.CanvasTexture(cv), depthTest: false, transparent: true, opacity: 0.85 })); s.position.set(x, y, z); s.scale.set(2.6, 0.65, 1); sc.add(s); return s;
     }
-    /* the house keeps materials of its own so it can be repainted */
-    const own = col => new THREE.MeshLambertMaterial({ color: col });
-    const floorM = D.rooms.map(r => own(r.floor));
-    const roomLabels = D.rooms.map((r, i) => { flat(r.x, r.z, 3.96, 4.96, floorM[i], 0.03); return label(r.n, r.x, 1.75, r.z + 0.4); });
-    const wallM = own(0xfff0dc), trimM = own(0xc97b63);
+    const roomLabels = D.rooms.map(r => { flat(r.x, r.z, 3.96, 4.96, r.floor, 0.03); return label(r.n, r.x, 1.75, r.z + 0.4); });
     D.walls.forEach(([a, b, c, d]) => {
       const w = Math.abs(c - a) + 0.18, dp = Math.abs(d - b) + 0.18;
-      part(scenery, box(w, 1.05, dp), wallM, (a + c) / 2, 0.52, (b + d) / 2); part(scenery, box(w + 0.03, 0.09, dp + 0.03), trimM, (a + c) / 2, 1.09, (b + d) / 2);
+      part(scenery, box(w, 1.05, dp), 0xfff0dc, (a + c) / 2, 0.52, (b + d) / 2); part(scenery, box(w + 0.03, 0.09, dp + 0.03), 0xc97b63, (a + c) / 2, 1.09, (b + d) / 2);
     });
     [[-10, -14], [-6, -14], [-2, -14]].forEach(([x, z]) => { part(sc, box(1.2, 0.55, 0.2), 0x9fd8ee, x, 0.65, z); part(sc, box(0.06, 0.58, 0.23), 0xffffff, x, 0.65, z); });
-    const furn = {}, tints = {};
-    D.furniture.forEach(source => {
-      const main = own(source.col), f = Object.assign({}, source, { col: main }); tints[f.id] = main;
+    const furn = {};
+    D.furniture.forEach(f => {
       const g = group(sc, f.x, 0, f.z); furn[f.id] = g;
       if (f.id === 'bed') { part(g, box(f.w, 0.3, f.d), 0x9a6a41, 0, 0.2, 0); part(g, box(f.w - 0.1, 0.2, f.d - 0.1), 0xfff8f0, 0, 0.43, 0); part(g, box(f.w - 0.08, 0.07, f.d * 0.55), f.col, 0, 0.56, f.d * 0.2); [-0.55, 0.55].forEach(x => part(g, box(0.8, 0.13, 0.4), 0xffffff, x, 0.58, -f.d * 0.33)); part(g, box(f.w, 0.9, 0.14), 0x8a5632, 0, 0.45, -f.d / 2); }
       else if (f.id === 'bath') { part(g, box(f.w, 0.45, f.d), f.col, 0, 0.25, 0); part(g, box(f.w - 0.2, 0.04, f.d - 0.2), 0x8fd3ee, 0, 0.49, 0); part(g, cyl(0.04, 0.04, 0.45), 0x9aa4ae, f.w / 2 - 0.12, 0.65, -0.2); }
@@ -116,15 +111,12 @@
     const plotObjs = new Map();
     function plotObj(i) {
       const p = D.plotPos(i), g = group(sc, p.x, 0, p.z);
-      const soilM = new THREE.MeshLambertMaterial({ color: 0x8a5632 }), rimM = new THREE.MeshLambertMaterial({ color: 0xb98d5c });
-      part(g, box(1.55, 0.14, 1.55), rimM, 0, 0.06, 0); const soil = part(g, box(1.38, 0.16, 1.38), soilM, 0, 0.09, 0);
+      const soilM = new THREE.MeshLambertMaterial({ color: 0x8a5632 });
+      part(g, box(1.55, 0.14, 1.55), 0xb98d5c, 0, 0.06, 0); const soil = part(g, box(1.38, 0.16, 1.38), soilM, 0, 0.09, 0);
       [-0.4, 0, 0.4].forEach(x => part(g, box(0.17, 0.05, 1.25), soilM, x, 0.19, 0));
       const plants = group(g, 0, 0.18, 0); const ripe = part(g, sph(0.09, 8, 8), 0xffd666, 0, 1.5, 0);
       g.userData = { kind: 'plot', i };
-      const rich = group(g); for (let k = 0; k < 14; k++) part(rich, box(0.09, 0.03, 0.07), 0x2f1d10, -0.55 + (k * 0.47) % 1.1, 0.19, -0.55 + (k * 0.31) % 1.1);
-      const ill = group(g); const illM = new THREE.MeshLambertMaterial({ color: 0xffffff }); for (let k = 0; k < 13; k++) { const a = k * 2.4; part(ill, sph(0.065, 6, 5), illM, Math.cos(a) * (0.12 + (k % 3) * 0.1), 0.3 + (k % 5) * 0.11, Math.sin(a) * (0.12 + (k % 3) * 0.1)); }
-      const alarm = group(g, 0, 1.3, 0); part(alarm, sph(0.15, 10, 8), 0xe8402f); part(alarm, box(0.04, 0.13, 0.31), 0xffffff, 0, 0.02, 0).scale.z = 0.12;
-      return { g, soil, rimM, rich, ill, illM, alarm, plants, ripe, key: '' };
+      return { g, soil, plants, ripe, key: '' };
     }
     function buildPlant(o, p) {
       while (o.plants.children.length) o.plants.remove(o.plants.children[0]);
@@ -189,8 +181,8 @@
     }
 
     /* camera */
-    const V = { th: 0, ph: 0.82, rad: 19, tx: -1, tz: -3, ty: 0, follow: 'h' };
-    function setCam() { const h = 0.5 + V.ty; cam.position.set(V.tx + V.rad * Math.sin(V.ph) * Math.sin(V.th), h + V.rad * Math.cos(V.ph), V.tz + V.rad * Math.sin(V.ph) * Math.cos(V.th)); cam.lookAt(V.tx, h, V.tz); }
+    const V = { th: 0, ph: 0.82, rad: 19, tx: -1, tz: -3, follow: 'h' };
+    function setCam() { cam.position.set(V.tx + V.rad * Math.sin(V.ph) * Math.sin(V.th), 0.5 + V.rad * Math.cos(V.ph), V.tz + V.rad * Math.sin(V.ph) * Math.cos(V.th)); cam.lookAt(V.tx, 0.5, V.tz); }
     function resize() { const w = innerWidth, h = innerHeight; R.setSize(w, h, false); cam.aspect = w / h; cam.fov = w < h ? 60 : 46; cam.updateProjectionMatrix(); }
     function orbit(dx, dy) { V.th -= dx * 0.006; V.ph = LG.clamp(V.ph - dy * 0.005, 0.2, 1.3); }
     const zoom = f => { V.rad = LG.clamp(V.rad * f, 6, 70); };
@@ -201,14 +193,10 @@
       v2.set(x / innerWidth * 2 - 1, -(y / innerHeight) * 2 + 1); ray.setFromCamera(v2, cam);
       const list = [...wide.pickables(), people.h.root, people.l.root, ...[...petObjs.values()].map(o => o.root), ...[...plotObjs.values()].filter(o => o.g.visible).map(o => o.g), ...Object.values(furn), trough, bowl, lakeMesh, ...bushObjs.map(o => o.g)];
       const hits = ray.intersectObjects(list, true);
-      /* upstairs, a tap on your own floor means that floor, not whatever lies underneath it */
-      if (level && lastBuild) { const q = planeAt(level * D.grid.storey); if (q && !LG.nav.blocked(q.x, q.z, level * D.grid.storey) && (!hits.length || !(hits[0].distance < cam.position.distanceTo(hit) - 0.05))) return { kind: 'ground', x: q.x, z: q.z, y: level * D.grid.storey }; }
       if (hits.length) { let o = hits[0].object; while (o && !(o.userData && o.userData.kind)) o = o.parent; if (o) return o.userData; }
       return ray.ray.intersectPlane(plane, hit) ? { kind: 'ground', x: hit.x, z: hit.z } : null;
     }
-    function planeAt(h) { plane.constant = -h; const got = ray.ray.intersectPlane(plane, hit) ? { x: hit.x, z: hit.z } : null; plane.constant = 0; return got; }
-    /* while building, a tap lands on the storey being built */
-    function groundAt(x, y) { v2.set(x / innerWidth * 2 - 1, -(y / innerHeight) * 2 + 1); ray.setFromCamera(v2, cam); return planeAt(V.build ? wide.working() * D.grid.storey : 0); }
+    function groundAt(x, y) { v2.set(x / innerWidth * 2 - 1, -(y / innerHeight) * 2 + 1); ray.setFromCamera(v2, cam); return ray.ray.intersectPlane(plane, hit) ? { x: hit.x, z: hit.z } : null; }
     /* graphics quality: pixel density and shadows are what a slow phone or laptop feels most */
     let quality = '';
     function setQuality(q) {
@@ -220,18 +208,7 @@
     function screen(x, y, z) { proj.set(x, y, z).project(cam); return { x: (proj.x + 1) / 2 * innerWidth, y: (1 - proj.y) / 2 * innerHeight, ok: proj.z < 1 }; }
 
     let lastSeason = -1;
-    const shade = (hex, k) => (Math.round((hex >> 16 & 255) * k) << 16) | (Math.round((hex >> 8 & 255) * k) << 8) | Math.round((hex & 255) * k);
-    let paintKey = '';
-    function repaint(h) {
-      const key = [h.wall, h.floors.join(), D.tintable.map(k => h.tint[k]).join()].join(';'); if (key === paintKey) return; paintKey = key;
-      const [, wall, trim] = D.paints.wall[h.wall]; wallM.color.setHex(wall); trimM.color.setHex(trim);
-      floorM.forEach((m, i) => { const c = D.paints.floor[h.floors[i]][1]; m.color.setHex(c === null ? D.rooms[i].floor : c); });
-      D.furniture.forEach(f => { const c = D.paints.furn[h.tint[f.id] || 0][1]; tints[f.id].color.setHex(c === null ? f.col : c); });
-    }
-    let level = 0, lastBuild = null;
     function update(S, t, dt, poses = {}) {
-      lastBuild = S.build; level = LG.nav.level(S.chars[S.player].y);
-      repaint(S.house);
       const season = LG.clock(S).season, w = S.weather.type;
       if (season !== lastSeason) { lastSeason = season; ground.color.setHex(D.seasons[season].ground); leaves.color.setHex([0x5fb86a, 0x459a52, 0xd98a3d, 0xcfdcd8][season]); grassM.color.setHex([0x69b866, 0x7fb04f, 0xb39a45, 0xc4d6d0][season]); flowers.visible = season !== 3; }
       sky(S, t);
@@ -251,9 +228,7 @@
         const key = !c ? '' : [p.crop, f >= 1 ? 3 : f > 0.55 ? 2 : f > 0.2 ? 1 : 0, p.dead, p.health < 55 || p.water < 15].join();
         if (key !== o.key) { o.key = key; buildPlant(o, p); }
         o.plants.scale.setScalar(!c || p.dead ? 1 : f >= 1 ? 1 : 0.65 + f * 0.35);
-        const ground2 = D.soils[LG.estate.soilOf(i, p)].col, wet = p.water > 60 ? 0.5 : p.water > 25 ? 0.68 : 0.86;
-        o.rimM.color.setHex(ground2); o.soil.material.color.setHex(shade(ground2, wet)); o.rich.visible = p.compost > 0;
-        o.ill.visible = o.alarm.visible = !!c && !p.dead && !!p.sick; if (o.ill.visible) { o.illM.color.setHex(D.diseases[p.sick].col); o.alarm.position.y = (c.grow && f > 0.55 ? 1.45 : 1) + Math.abs(Math.sin(t * 3 + i)) * 0.12; }
+        o.soil.material.color.setHex(p.water > 60 ? 0x54341d : p.water > 25 ? 0x7a4c2c : 0xa57a52);
         o.ripe.visible = !!c && !p.dead && f >= 1; o.ripe.position.y = (p.crop === 'corn' || p.crop === 'sunflower' ? 1.75 : 1.05) + Math.sin(t * 3 + i) * 0.08;
       });
       feed.visible = S.yard.feed >= 1; feed.scale.y = Math.max(0.2, Math.min(1, S.yard.feed / 16)); water.visible = S.yard.water > 4; water.position.y = 0.13 + S.yard.water / 100 * 0.12;
@@ -264,7 +239,6 @@
       const alive = new Set(S.pets.map(p => p.id));
       for (const [id, o] of petObjs) if (!alive.has(id) || o.type !== (S.pets.find(p => p.id === id) || {}).type) { sc.remove(o.root); petObjs.delete(id); }
       S.pets.forEach(p => { let o = petObjs.get(p.id); if (!o) { o = C.animal(p.type); o.type = p.type; o.root.userData = { kind: 'pet', id: p.id }; sc.add(o.root); petObjs.set(p.id, o); } C.animateAnimal(o, p, t, dt);
-        const size = LG.estate.petSize(p); o.root.scale.setScalar(size); o.head.scale.setScalar(1 + (1 - size) * 0.65); // young animals have big heads
         if (o.acc !== (p.acc || '')) { if (o.accMesh) o.body.remove(o.accMesh); o.acc = p.acc || ''; o.accMesh = null; if (p.acc) { o.accMesh = group(o.body, 0, 0.45, 0.24); if (p.acc === 'collar') { part(o.accMesh, new THREE.TorusGeometry(0.15, 0.025, 6, 16), 0xe8402f, 0, 0, 0).rotation.x = 1.25; part(o.accMesh, sph(0.045, 8, 6), 0xffd666, 0, -0.07, 0.14); } else { [-1, 1].forEach(s => part(o.accMesh, cone(0.07, 0.13, 6), 0xff5f95, s * 0.07, 0.33, 0.07).rotation.z = s * Math.PI / 2); } } } });
       bushObjs.forEach((o, i) => o.fruit.visible = season !== 3 && S.time >= S.bushes[i]);
       /* purely visual: keep bodies from standing inside one another */
@@ -272,12 +246,11 @@
       const list = [...petObjs.values()].map(o => o.root.position);
       for (let i = 0; i < list.length; i++) for (let j = i + 1; j < list.length; j++) apart(list[i], list[j], 0.62);
       if (anims.h === 'idle' && anims.l === 'idle') apart(people.h.root.position, people.l.root.position, 0.62);
-      for (const k in people) people[k].root.visible = k === S.player || LG.nav.level(S.chars[k].y) <= wide.shown() || S.chars[k].x < D.grid.x0 || S.chars[k].z < D.grid.z0;
       const me = S.chars[S.player], a = me.act, mine = people[S.player].root;
       ring.material.color.setHex(S.player === 'l' ? 0xec6a8f : 0x4a90d9);
-      ring.position.x = mine.position.x; ring.position.z = mine.position.z; ring.position.y = mine.position.y + (mine.position.y > 0.05 ? 0.13 : 0.065); ring.visible = !(a && (a.type === 'sleep' || a.type === 'bathe') && a.stage === 'do');
-      marker.visible = !!(a && a.stage === 'walk' && a.path.length); if (marker.visible) { const e = a.path[a.path.length - 1]; marker.position.x = e.x; marker.position.z = e.z; marker.position.y = (e.y || 0) + 0.14; marker.scale.setScalar(1 + Math.sin(t * 6) * 0.12); }
-      if (V.follow) { const q = people[V.follow].root.position, k = 1 - Math.pow(0.03, dt); V.tx += (q.x - V.tx) * k; V.tz += (q.z - V.tz) * k; V.ty += ((q.y || 0) - V.ty) * k; } else V.ty *= 0.9;
+      ring.position.x = mine.position.x; ring.position.z = mine.position.z; ring.visible = !(a && (a.type === 'sleep' || a.type === 'bathe') && a.stage === 'do');
+      marker.visible = !!(a && a.stage === 'walk' && a.path.length); if (marker.visible) { const e = a.path[a.path.length - 1]; marker.position.x = e.x; marker.position.z = e.z; marker.scale.setScalar(1 + Math.sin(t * 6) * 0.12); }
+      if (V.follow) { const q = people[V.follow].root.position, k = 1 - Math.pow(0.03, dt); V.tx += (q.x - V.tx) * k; V.tz += (q.z - V.tz) * k; }
       roomLabels.forEach(s => s.visible = V.rad < 26); signs.forEach(s => s.visible = V.rad > 13);
       setCam(); R.render(sc, cam);
       return anims;

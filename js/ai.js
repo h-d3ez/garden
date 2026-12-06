@@ -39,7 +39,6 @@
         if (!q.crop) return;
         const near = -LG.dist(p, D.plotPos(i)) * 0.15;
         if (q.dead) add(24 + near, 'That plant didn’t make it', 'clear', i);
-        else if (q.sick && E.has(S, 'supplies', 'remedy')) add(52 + near, 'The ' + D.crops[q.crop].n.toLowerCase() + ' looks ill', 'treat', i);
         else if (q.growth >= D.crops[q.crop].grow) add(44 + near, 'The ' + D.crops[q.crop].n.toLowerCase() + ' is ready', 'harvest', i);
         else if (q.water < 40 && !wet) add(38 + (40 - q.water) * 0.8 + near, 'The ' + D.crops[q.crop].n.toLowerCase() + ' is thirsty', 'water', i);
       });
@@ -66,7 +65,6 @@
       if (c.hour >= 17 && c.hour < 20 && S.food.meal < 2 && A.ingredients(S).length === 2) add(30, 'Time to make dinner', 'cook');
     }
     LG.homestead.aiOptions(S, who, add);
-    LG.estate.aiOptions(S, who, add);
     /* the player: approach only when they are free */
     const h = S.chars[A.other(who)], them = A.NAME[A.other(who)];
     if (h.alive && !h.act && !night) {
@@ -119,7 +117,6 @@
     const p = S.chars[who];
     if (p.hunger < 30 && !A.bestFood(S, who) && E.buy(S, 'good', 'bread').ok) { p.thought = 'I bought some bread'; LG.emit(S, 'toast', A.NAME[who] + ' bought bread 🍞'); }
     if (E.room(S, 'food') < 6) { const r = E.sellExtras(S, 8); if (r.ok) LG.emit(S, 'toast', A.NAME[who] + ': ' + r.msg.toLowerCase()); }
-    if (!E.has(S, 'supplies', 'remedy') && S.coins >= 40 && LG.allPlots(S).some(([, q]) => q.sick) && LG.homestead.command(S, who, { op: 'shop', kind: 'supplies', k: 'remedy', n: 1 }).ok) LG.emit(S, 'toast', A.NAME[who] + ' bought plant remedy 🧴');
     if (!E.total(S, 'seeds') && S.coins >= 40 && S.plots.some(q => !q.crop)) { for (let i = 0; i < 4; i++) E.buy(S, 'seed', 'carrot'); LG.emit(S, 'toast', A.NAME[who] + ' bought carrot seeds 🥕'); }
     if (S.pets.length && S.yard.feed < 2 && !E.has(S, 'supplies', 'petfood') && !E.has(S, 'food', 'carrot') && S.coins >= 40) E.buy(S, 'good', 'petfood');
   }

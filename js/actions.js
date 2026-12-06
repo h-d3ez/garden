@@ -7,11 +7,9 @@
   const gain = (p, d) => { for (const k in d) p[k] = c(p[k] + d[k]); };
   const joy = (p, v) => gain(p, { happiness: v * (p.depressed && v > 0 ? 0.5 : 1) });
   const pet = (S, id) => S.pets.find(p => p.id === id);
-  const near = (S, t, off = 0.9) => ({ x: t.x + off, z: t.z, y: t.y || 0, face: -Math.PI / 2 });
+  const near = (S, t, off = 0.9) => ({ x: t.x + off, z: t.z, face: -Math.PI / 2 });
   const plotSpot = (S, w, i) => { const p = D.plotPos(i); return { x: p.x, z: p.z + 0.95, face: Math.PI }; };
   const own = (s, w) => ({ x: s[w].x, z: s[w].z, face: s.face });
-  const here = p => ({ x: p.x, z: p.z, y: p.y || 0 });
-  const apart = (a, b) => LG.dist(a, b) + Math.abs((a.y || 0) - (b.y || 0)) * 3; // a floor between two people is a real distance
   const chore = (S, k) => { S.chores.done[k] = true; };
   const partnerFree = (S, w) => {
     const o = S.chars[other(w)];
@@ -70,18 +68,18 @@
       begin: (S, w) => { turn(S, w); reply(S, NAME[w] === NAME[S.player] ? NAME[w] + ' is shouting!' : NAME[w] + ': “' + SHOUTS[Math.floor(LG.rand(S) * SHOUTS.length)] + '”', NAME[w] + ' is shouting!'); },
       tick: (S, w) => turn(S, w),
       done: (S, w) => { const p = S.chars[w], o = S.chars[other(w)];
-        if (apart(p, o) > 3.5) return cool(p, 10);
+        if (LG.dist(p, o) > 3.5) return cool(p, 10);
         R.startArgument(S, 'There was shouting.');
         cool(p, 35); o.temper = c(o.temper + 12); joy(o, -6); joy(p, -2);
         R.change(S, { harmony: -6, affection: -3, trust: -2 }); R.log(S, NAME[w] + ' shouted at ' + NAME[other(w)]); } },
-    stomp: { label: 'Stomping and fuming', anim: 'stomp', dur: 15, spot: (S, w) => here(S.chars[w]),
+    stomp: { label: 'Stomping and fuming', anim: 'stomp', dur: 15, spot: (S, w) => ({ x: S.chars[w].x, z: S.chars[w].z }),
       check: (S, w) => S.chars[w].temper < 20 ? NAME[w] + ' is calm' : null,
       tick: (S, w, m) => { cool(S.chars[w], m * 2.4); gain(S.chars[w], { energy: -m * 0.15 }); } },
     storm: { label: 'Storming off', anim: 'sulk', dur: 40,
       spot: (S, w) => { const o = S.chars[other(w)]; return [Sp.picnic[w], Sp.bench, Sp.trough].slice().sort((a, b) => LG.dist(b, o) - LG.dist(a, o))[0]; },
       check: (S, w) => S.chars[w].temper < 40 && !S.rel.argument ? NAME[w] + ' has no reason to storm off' : null,
       begin: (S, w) => turn(S, w, true), tick: (S, w, m) => cool(S.chars[w], m * 0.9), done: S => R.change(S, { harmony: -2 }) },
-    calm: { label: 'Taking a breath', anim: 'calm', dur: 20, spot: (S, w) => here(S.chars[w]),
+    calm: { label: 'Taking a breath', anim: 'calm', dur: 20, spot: (S, w) => ({ x: S.chars[w].x, z: S.chars[w].z }),
       check: (S, w) => S.chars[w].temper < 10 ? NAME[w] + ' is already calm' : null,
       tick: (S, w, m) => { cool(S.chars[w], m * 2.5); joy(S.chars[w], m * 0.1); } },
     walk: { label: 'Walking', dur: 0, spot: (S, w, t) => t },
@@ -98,7 +96,7 @@
       check: (S, w) => S.chars[w].energy > 90 ? NAME[w] + ' is not sleepy' : null,
       tick: (S, w, m) => { const p = S.chars[w]; gain(p, { energy: m * (p.depressed ? 0.17 : 0.22) }); },
       until: (S, w) => { const p = S.chars[w], h = LG.clock(S).hour; const night = h >= 21 || h < 6; return p.energy >= 99 && !night || p.hunger < 8 || p.thirst < 8; } },
-    nap: { label: 'Collapsed from exhaustion', anim: 'sleep', dur: 150, spot: (S, w) => here(S.chars[w]), tick: (S, w, m) => gain(S.chars[w], { energy: m * 0.14 }), done: (S, w) => joy(S.chars[w], -6) },
+    nap: { label: 'Collapsed from exhaustion', anim: 'sleep', dur: 150, spot: (S, w) => ({ x: S.chars[w].x, z: S.chars[w].z }), tick: (S, w, m) => gain(S.chars[w], { energy: m * 0.14 }), done: (S, w) => joy(S.chars[w], -6) },
     bathe: { label: 'Bathing', anim: 'bathe', dur: 25, spot: () => Sp.bath, done: (S, w) => { gain(S.chars[w], { hygiene: 80 }); joy(S.chars[w], 3); S.house.clean = c(S.house.clean - 2); } },
     relax: { label: 'Relaxing', anim: 'sit', dur: 45, spot: (S, w) => own(Sp.sofa, w), tick: (S, w, m) => { joy(S.chars[w], m * 0.18); gain(S.chars[w], { energy: m * 0.05 }); } },
     craft: { label: 'Crafting at the workbench', anim: 'build', dur: 60, spot: () => Sp.bench, check: (S, w) => S.chars[w].energy < 15 ? 'Too tired to craft' : null,
@@ -107,14 +105,14 @@
       tick: (S, w, m) => { S.house.clean = c(S.house.clean + m * 1.4); gain(S.chars[w], { energy: -m * 0.08, hygiene: -m * 0.1 }); }, done: S => chore(S, 'clean') },
     plant: { label: 'Planting', anim: 'garden', dur: 10, spot: plotSpot,
       check: (S, w, i, x) => { const p = LG.plotAt(S, i); if (!p) return 'No such plot'; if (p.crop) return 'That plot is taken'; const k = x || S.selectedSeed; if (!D.crops[k]) return 'Choose a seed first'; if (i >= 100 && !D.crops[k].flower) return 'Flower beds are for flowers'; return E.has(S, 'seeds', x || S.selectedSeed) ? null : 'Out of ' + D.crops[x || S.selectedSeed].n.toLowerCase() + ' seeds'; },
-      done: (S, w, i, x) => { const k = x || S.selectedSeed, p = LG.plotAt(S, i); if (!p || p.crop || !E.take(S, 'seeds', k)) return; LG.state.resetPlot(p, { crop: k, water: 45 }); gain(S.chars[w], { energy: -2, hygiene: -2 }); } },
+      done: (S, w, i, x) => { const k = x || S.selectedSeed, p = LG.plotAt(S, i); if (!p || p.crop || !E.take(S, 'seeds', k)) return; Object.assign(p, LG.state.emptyPlot(), { crop: k, water: 45 }); gain(S.chars[w], { energy: -2, hygiene: -2 }); } },
     water: { label: 'Watering', anim: 'garden', dur: 8, spot: plotSpot,
       check: (S, w, i) => { const p = LG.plotAt(S, i); return !p || !p.crop || p.dead ? 'Nothing to water' : p.water > 92 ? 'The soil is already wet' : null; },
       done: (S, w, i, x) => { const p = LG.plotAt(S, i); if (!p || !p.crop || p.dead) return; p.water = 100; gain(S.chars[w], { energy: -1 }); if (!LG.allPlots(S).some(([, q]) => q.crop && !q.dead && q.water < 35)) chore(S, 'water'); carryOn(S, w, 'water', x); } },
     harvest: { label: 'Harvesting', anim: 'garden', dur: 8, spot: plotSpot,
       check: (S, w, i) => { const p = LG.plotAt(S, i); return !p || !p.crop || p.dead || p.growth < D.crops[p.crop].grow ? 'Not ready yet' : !E.room(S, 'food') ? 'Food storage is full' : null; },
-      done: (S, w, i, x) => { const p = LG.plotAt(S, i); if (A.harvest.check(S, w, i)) return; const k = p.crop, n = E.add(S, 'food', k, p.health > 75 ? 2 : 1); S.coins += 1; if (p.health > 40) E.add(S, 'seeds', k); LG.state.resetPlot(p, { compost: Math.max(0, p.compost - 1) }); joy(S.chars[w], 3); gain(S.chars[w], { energy: -2, hygiene: -3 }); LG.emit(S, 'toast', NAME[w] + ' harvested ' + n + ' ' + D.crops[k].e); carryOn(S, w, 'harvest', x); } },
-    clear: { label: 'Pulling up a plant', anim: 'garden', dur: 8, spot: plotSpot, check: (S, w, i) => { const p = LG.plotAt(S, i); return p && p.crop && (p.dead || p.sick) ? null : 'Nothing to clear'; }, done: (S, w, i) => { const p = LG.plotAt(S, i); if (p && (p.dead || p.sick)) LG.state.resetPlot(p); gain(S.chars[w], { hygiene: -2 }); } },
+      done: (S, w, i, x) => { const p = LG.plotAt(S, i); if (A.harvest.check(S, w, i)) return; const k = p.crop, n = E.add(S, 'food', k, p.health > 75 ? 2 : 1); S.coins += 1; if (p.health > 40) E.add(S, 'seeds', k); Object.assign(p, LG.state.emptyPlot()); joy(S.chars[w], 3); gain(S.chars[w], { energy: -2, hygiene: -3 }); LG.emit(S, 'toast', NAME[w] + ' harvested ' + n + ' ' + D.crops[k].e); carryOn(S, w, 'harvest', x); } },
+    clear: { label: 'Clearing a dead plant', anim: 'garden', dur: 8, spot: plotSpot, check: (S, w, i) => LG.plotAt(S, i) && LG.plotAt(S, i).dead ? null : 'Nothing to clear', done: (S, w, i) => { const p = LG.plotAt(S, i); if (p) Object.assign(p, LG.state.emptyPlot()); gain(S.chars[w], { hygiene: -2 }); } },
     fillFeed: { label: 'Filling the feeder', anim: 'garden', dur: 8, spot: () => Sp.trough,
       check: S => S.yard.feed >= 17 ? 'The feeder is full' : !E.has(S, 'supplies', 'petfood') && !E.has(S, 'food', 'carrot') ? 'Buy pet food (or harvest carrots)' : null,
       done: S => { while (S.yard.feed <= 16 && (E.take(S, 'supplies', 'petfood') || E.take(S, 'food', 'carrot'))) { S.yard.feed += 4; } chore(S, 'pets'); } },
@@ -198,8 +196,8 @@
     while (left > 0 && a.path.length) {
       const t = a.path[0], dx = t.x - p.x, dz = t.z - p.z, d = Math.hypot(dx, dz);
       if (d > 0.001) p.rot = Math.atan2(dx, dz);
-      if (d <= left) { p.x = t.x; p.z = t.z; if (t.y !== undefined) p.y = t.y; left -= d; a.path.shift(); }
-      else { p.x += dx / d * left; p.z += dz / d * left; if (t.y !== undefined) p.y = (p.y || 0) + (t.y - (p.y || 0)) * left / d; left = 0; } // height follows the staircase
+      if (d <= left) { p.x = t.x; p.z = t.z; left -= d; a.path.shift(); }
+      else { p.x += dx / d * left; p.z += dz / d * left; left = 0; }
     }
     a.walked = (a.walked || 0) + minutes; // the partner drawn into a hug has no starting value
     return !a.path.length;

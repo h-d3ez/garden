@@ -1,6 +1,6 @@
 /* Multiplayer protocol and relay tests:  node --test tests/*.test.js */
 const test = require('node:test'), assert = require('node:assert'), path = require('node:path'), Module = require('node:module');
-for (const f of ['data', 'util', 'catalog', 'state', 'nav', 'economy', 'relationship', 'actions', 'homestead', 'estate', 'ai', 'sim', 'transport', 'net']) require('../js/' + f + '.js');
+for (const f of ['data', 'util', 'catalog', 'state', 'nav', 'economy', 'relationship', 'actions', 'homestead', 'ai', 'sim', 'transport', 'net']) require('../js/' + f + '.js');
 const LG = globalThis.LG, Net = LG.net;
 const { createRelay, redisBus, MAX_BYTES } = require('../server/relay-core');
 const wait = ms => new Promise(r => setTimeout(r, ms));

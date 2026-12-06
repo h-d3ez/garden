@@ -80,20 +80,17 @@
 
   function plots(S, m) {
     const se = D.seasons[LG.clock(S).season], w = D.weather[S.weather.type], d = D.difficulty[S.difficulty], off = S.offline;
-    const Es = LG.estate;
-    LG.allPlots(S).forEach(([i, p]) => {
-      if (p.immune > 0) p.immune = Math.max(0, p.immune - m);
+    LG.allPlots(S).forEach(([, p]) => {
       if (!p.crop || p.dead) return;
-      p.water = c(p.water + (w.rain * m) - (m * 0.12 * w.dry * se.dry * D.soils[Es.soilOf(i, p)].drain * (off ? 0.5 : 1)));
+      p.water = c(p.water + (w.rain * m) - (m * 0.12 * w.dry * se.dry * (off ? 0.5 : 1)));
       if (p.water > 8) {
-        p.growth = Math.min(D.crops[p.crop].grow, p.growth + m * se.grow * Es.growth(i, p) * (p.fert ? 1.5 : 1) * (p.water > 35 ? 1 : 0.6) * (p.health / 100 * 0.5 + 0.5));
-        if (!p.sick) p.health = c(p.health + m * 0.06);
+        p.growth = Math.min(D.crops[p.crop].grow, p.growth + m * se.grow * (p.fert ? 1.5 : 1) * (p.water > 35 ? 1 : 0.6) * (p.health / 100 * 0.5 + 0.5));
+        p.health = c(p.health + m * 0.06);
       } else {
         p.health = c(p.health - m * 0.11 * d.harm);
         if (off || S.difficulty === 'relaxed') p.health = Math.max(p.health, 10);
-        if (p.health <= 0) { p.dead = true; p.sick = ''; LG.emit(S, 'toast', 'A ' + D.crops[p.crop].n.toLowerCase() + ' plant died of thirst 🥀'); }
+        if (p.health <= 0) { p.dead = true; LG.emit(S, 'toast', 'A ' + D.crops[p.crop].n.toLowerCase() + ' plant died of thirst 🥀'); }
       }
-      if (!p.dead) Es.disease(S, i, p, m);
     });
   }
 
@@ -114,8 +111,7 @@
       if (!d.deaths) p.health = Math.max(p.health, d.healthFloor);
       if (p.health <= 0) { S.pets.splice(i, 1); LG.emit(S, 'toast', p.name + (S.difficulty === 'survival' ? ' died of neglect.' : ' was too neglected and was taken in by a rescue.')); R.change(S, { harmony: -8, trust: -6 }); R.log(S, 'Lost ' + p.name + ' to neglect'); continue; }
 
-      LG.estate.grow(S, p, m);
-      if (D.pets[p.type].eggs && LG.estate.petStage(p) === 2 && !p.hasEgg && p.hunger > 40 && p.thirst > 30 && p.health > 60) { p.egg += m; if (p.egg >= 900) { p.egg = 0; p.hasEgg = true; } }
+      if (D.pets[p.type].eggs && !p.hasEgg && p.hunger > 40 && p.thirst > 30 && p.health > 60) { p.egg += m; if (p.egg >= 900) { p.egg = 0; p.hasEgg = true; } }
       if (p.happiness > 65 && p.affection > 45) { p.found += m; if (p.found >= 720) { p.found = 0; S.coins += 3; LG.emit(S, 'toast', p.name + ' found 🪙3 for you!'); } }
 
       /* behaviour */

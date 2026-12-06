@@ -46,7 +46,6 @@
     /* rain, birds by day, crickets by night */
     function ambient(S) {
       play_music(S);
-      yard(S);
       if (!ctx || ctx.state !== 'running') return;
       if (!on) { rain.gain.setTargetAtTime(0, ctx.currentTime, 0.1); return; }
       const type = S.weather.type, wet = type === 'storm' ? 0.16 : type === 'rain' ? 0.09 : type === 'windy' ? 0.025 : 0;
@@ -61,15 +60,7 @@
     function set(v) { on = !!v; try { storage.setItem(KEY, on ? '1' : '0'); } catch (e) { /* this visit only */ } if (wanted()) unlock(); else if (ctx) ctx.suspend(); }
     function setMusic(v) { music = !!v; try { storage.setItem(KEY + '-music', music ? '1' : '0'); } catch (e) { /* this visit only */ } if (ctx && tune) tune.gain.value = music ? 0.7 : 0; nextBar = 0; if (wanted()) { unlock(); if (tune) tune.gain.value = music ? 0.7 : 0; } else if (ctx) ctx.suspend(); }
     function pause(hidden) { if (!ctx) return; if (hidden) ctx.suspend(); else if (wanted()) ctx.resume(); }
-    /* made-up syllables for a voice, when the browser has no speech of its own */
-    function babble(who, n) { if (!ctx || ctx.state !== 'running') return; const base = who === 'h' ? 135 : who === 'l' ? 235 : 340; for (let i = 0; i < n; i++) { const f = base * (0.85 + Math.random() * 0.45); tone(f, i * 0.11, 0.095, 0.07, 'triangle', f * (0.85 + Math.random() * 0.35)); } }
-    const CALLS = { cat: [[650, 0, 0.18, 900], [900, 0.18, 0.28, 480]], dog: [[340, 0, 0.1, 170], [360, 0.2, 0.12, 160]], duck: [[430, 0, 0.09, 320], [420, 0.13, 0.09, 310], [400, 0.26, 0.12, 290]], chicken: [[720, 0, 0.06, 560], [740, 0.11, 0.06, 570], [900, 0.24, 0.16, 620]], bunny: [[1500, 0, 0.05, 1900], [1600, 0.09, 0.05, 2000]] };
-    /* young animals sound higher */
-    function animal(type, size = 1) { if (!on || !ctx || ctx.state !== 'running') return; const k = 1 + (1 - size) * 0.9, wave = type === 'bunny' ? 'sine' : type === 'chicken' || type === 'dog' ? 'square' : 'sawtooth'; (CALLS[type] || []).forEach(([f, at, len, to]) => tone(f * k, at, len, type === 'bunny' ? 0.04 : 0.05, wave, to * k)); }
-    function cry() { if (!on || !ctx || ctx.state !== 'running') return; [0, 0.45, 0.9].forEach(at => { tone(520, at, 0.22, 0.07, 'triangle', 720); tone(720, at + 0.2, 0.18, 0.05, 'triangle', 460); }); }
-    let nextCall = 0;
-    function yard(S) { if (!on || !ctx || ctx.state !== 'running' || !S.pets.length || ctx.currentTime < nextCall) return; nextCall = ctx.currentTime + 9 + Math.random() * 14; const p = S.pets[Math.floor(Math.random() * S.pets.length)]; if (p.mode !== 'sleep') animal(p.type, LG.estate.petSize(p)); }
-    return { babble, animal, cry, yard, setMusic, musicOn: () => music, unlock, play, ambient, set, pause, enabled: () => on, available: () => !!Ctx };
+    return { setMusic, musicOn: () => music, unlock, play, ambient, set, pause, enabled: () => on, available: () => !!Ctx };
   }
   LG.audio = { create };
 })(globalThis.LG = globalThis.LG || {});

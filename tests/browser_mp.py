@@ -51,18 +51,6 @@ try:
     wait(host, 'LG.app.state.plots[1].crop !== null', 40000); wait(guest, 'LG.app.state.plots[1].crop !== null')
     click(host, '#nav [data-a="shop"]'); click(host, '[data-c="shoptab"][data-a="pet"]'); click(host, '[data-c="buy"][data-a="pet:duck"]'); wait(guest, 'LG.app.state.pets.length === 1'); click(host, '#panel .x')
     click(guest, '#nav [data-a="shop"]'); click(guest, '[data-c="shoptab"][data-a="general"]'); n = host.evaluate('LG.app.state.food.bread'); click(guest, '[data-c="buy"][data-a="good:bread"]'); wait(host, f'LG.app.state.food.bread === {n + 1}'); click(guest, '#panel .x')
-    # the newer things work for the second player too: stairs, soil, paint, bridges
-    host.evaluate('(() => { const s = LG.app.state; s.coins = 2000; Object.assign(s.materials, {wood: 200, stone: 60, brick: 20, glass: 30}); Object.assign(s.chars.l, {x: -6, z: -2.5, act: null, energy: 90, hunger: 90, thirst: 90}); LG.homestead.command(s, "h", {op: "blueprint", name: "tall", i: 15, j: 1}); LG.economy.buy(s, "pet", "dog"); })()')
-    wait(guest, 'LG.app.state.build.some(b => b.p === "stairs") && LG.app.state.pets.some(p => p.type === "dog")')
-    guest.bring_to_front(); stairs = guest.evaluate('LG.app.state.build.find(b => b.p === "stairs").id')
-    guest.evaluate(f'window.__pickPoint = null; window.__pickFind = o => o.userData.kind === "built" && o.userData.id === {stairs}; 0'); guest.mouse.click(600, 330); guest.wait_for_timeout(400); guest.locator('#popup [data-c="do"]', has_text='Go upstairs').click(); guest.evaluate('window.__pickFind = null; 0')
-    host.evaluate('LG.app.speed = 3'); wait(host, 'LG.app.state.chars.l.y === 1.5 && !LG.app.state.chars.l.act', 60000); wait(guest, 'LG.app.state.chars.l.y === 1.5'); host.evaluate('LG.app.speed = 1')
-    x = guest.evaluate('LG.app.state.chars.l.x'); guest.keyboard.down('a'); guest.wait_for_timeout(500); guest.keyboard.up('a'); guest.wait_for_timeout(800)
-    gx = guest.evaluate('LG.app.state.chars.l.x'); hx = host.evaluate('LG.app.state.chars.l.x'); assert gx < x - 0.3 and abs(gx - hx) < 0.4 and host.evaluate('LG.app.state.chars.l.y') == 1.5, (x, gx, hx)
-    click(guest, '#quick [data-c="downstairs"]'); host.evaluate('LG.app.speed = 3'); wait(host, 'LG.app.state.chars.l.y === 0 && !LG.app.state.chars.l.act', 60000); host.evaluate('LG.app.speed = 1')
-    click(guest, '#nav [data-a="build"]'); click(guest, '#panel [data-c="tab"][data-a="decor"]'); click(guest, '#panel [data-c="paint"][data-a="wall::1"]'); wait(host, 'LG.app.state.house.wall === 1'); wait(guest, 'LG.app.state.house.wall === 1'); click(guest, '#panel .x')
-    guest.evaluate('LG.app.command("action", {type: "amend", target: 6, extra: "compost"})'); host.evaluate('LG.app.speed = 3'); wait(host, 'LG.app.state.plots[6].compost === 3', 60000); wait(guest, 'LG.app.state.plots[6].compost === 3')
-    guest.evaluate('LG.app.command("action", {type: "bridge", target: 1})'); wait(host, 'LG.app.state.bridges[1]', 90000); wait(guest, 'LG.app.state.bridges[1]'); host.evaluate('LG.app.speed = 1')
     # chat
     click(guest, '#quick [data-c="chat"]'); guest.keyboard.type('wasd <b>hi</b>'); guest.keyboard.press('Enter')
     wait(host, 'document.getElementById("tagl").textContent.includes("wasd <b>hi</b>")'); assert host.locator('#tagl b').count() == 0

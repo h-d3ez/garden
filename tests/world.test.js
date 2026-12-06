@@ -1,6 +1,6 @@
 /* Wider world: gathering, orchard, flowers, shops, building, family, saving, and the light multiplayer messages. */
 const test = require('node:test'), assert = require('node:assert');
-for (const f of ['data', 'util', 'catalog', 'state', 'nav', 'economy', 'relationship', 'actions', 'homestead', 'estate', 'ai', 'sim', 'transport', 'net']) require('../js/' + f + '.js');
+for (const f of ['data', 'util', 'catalog', 'state', 'nav', 'economy', 'relationship', 'actions', 'homestead', 'ai', 'sim', 'transport', 'net']) require('../js/' + f + '.js');
 const LG = globalThis.LG, D = LG.data, H = LG.homestead;
 const fresh = () => { const S = LG.state.create('normal', 99); S.weather = { type: 'sunny', left: 1e9 }; S.coins = 2000; LG.nav.setExtra([]); H.sync(S); return S; };
 const cmd = (S, op, a = {}, who = 'h') => H.command(S, who, { op, ...a });
@@ -9,7 +9,7 @@ const act = (S, who, type, target, extra) => { const r = LG.actions.start(S, who
 
 test('every resource, orchard spot and flower bed can be walked to', () => {
   const S = fresh();
-  const spots = [...D.nodes.filter(n => n.z > D.river.z1).map(n => ({ x: n.sx, z: n.sz })), ...Array.from({ length: D.ORCHARD }, (_, i) => ({ x: D.orchardPos(i).x, z: D.orchardPos(i).z + 1.5 })), ...Array.from({ length: D.BEDS }, (_, i) => ({ x: D.bedPos(i).x, z: D.bedPos(i).z + 0.95 }))];
+  const spots = [...D.nodes.map(n => ({ x: n.sx, z: n.sz })), ...Array.from({ length: D.ORCHARD }, (_, i) => ({ x: D.orchardPos(i).x, z: D.orchardPos(i).z + 1.5 })), ...Array.from({ length: D.BEDS }, (_, i) => ({ x: D.bedPos(i).x, z: D.bedPos(i).z + 0.95 }))];
   for (const t of spots) { assert.ok(!LG.nav.blocked(t.x, t.z), 'blocked ' + JSON.stringify(t)); assert.ok(LG.nav.path(S.chars.h, t), 'no path ' + JSON.stringify(t)); }
 });
 test('gathering gives materials and the spot has to recover', () => {

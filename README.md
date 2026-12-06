@@ -1,6 +1,6 @@
 # 🌱 Liqah’s Garden, version 2
 
-A persistent 3D life sim grown from the original single-file game. It covers core simulation, a wider world, inventories and shops, building, upper floors, family, soil and plant care, music and voices. See **Limitations** for what is simple or unproven.
+A persistent 3D life sim grown from the original single-file game. It now covers core simulation, a wider world, separate inventories and shops, building, family, music and polish. See **Not built** and **Limitations** for what is still missing or unproven.
 
 ## Run it
 - Solo and multiplayer locally: `node build.js && node server/dev.js`, then visit `http://localhost:8787`.
@@ -9,16 +9,7 @@ A persistent 3D life sim grown from the original single-file game. It covers cor
 - Internet is needed once to load three.js r128 (cdnjs) and the font.
 - After editing source: `node build.js`.
 
-## Newest additions
-- **Soil and disease:** plots are sandy, loam or clay, which changes growth and how fast they dry. Crops marked ★ like that soil. Tap a plot, then **Prepare soil** to change it or add compost (buy it, or craft it from wood). Plants can catch mildew, blight or pests, which spreads to neighbours: treat it with a remedy (seed shop) or pull the plant up. Nothing falls sick while you are away.
-- **Bridges:** a stream now runs along the north edge. Build the Forest or Garden bridge (20 wood, 12 stone each; tap the bridge site or use World) to reach the North meadow, with ore, old wood and rare blooms.
-- **Storage buildings:** pantry, shed and barn raise your storage limits. One that is still needed cannot be removed.
-- **Upper floors:** tap stairs and choose **Go upstairs**. You can walk about up there and use furniture; **Go downstairs** brings you back.
-- **Redecorating:** under Build, **Redecorate** changes the first house's wall colour, each room's floor and the colour of the main furniture, and adds plants, lamps, rugs, toy boxes and cribs in set places.
-- **Growing animals:** new animals start small and grow up, faster when well kept. Only grown birds lay eggs.
-- **Voices:** characters speak their lines and animals make calls. Turn Voices off in the Game menu.
-
-## Earlier additions
+## What is new
 - **World:** a forest with trees to chop, rocks, mushrooms and a sand bank; an **orchard** (open for 150 coins, six kinds of fruit tree); a **flower garden** (90 coins, twelve beds). Onions, herbs and five new flowers.
 - **Storage:** seven bags (food, seeds, animal supplies, materials, furniture, wardrobe, general), each with a limit, sorting and descriptions.
 - **Shops:** seeds and saplings, pets and equipment, furniture, building materials, clothing, general, and a trader with three new offers each day. Rare finds can be sold. Tools improve gathering and fishing.
@@ -33,7 +24,7 @@ A persistent 3D life sim grown from the original single-file game. It covers cor
 - The guest's character starts walking as soon as you tap, and walkers are drawn ahead along their path to hide delay.
 - Old messages are dropped on a slow connection instead of queuing.
 - Scenery is merged to raise the frame rate, and Graphics: Automatic lowers quality if frames stay slow.
-- **Both players must reload after you deploy** (the protocol version changed again with this update).
+- **Both players must reload after you deploy** (the protocol version changed).
 - It has not been measured on your live site. If it still lags, check under Game for the connection delay and frames per second. A high delay points at the network: putting the Vercel function and Redis in a region near both players helps. A low frame rate points at the device: choose Graphics: Fast.
 
 ## Multiplayer
@@ -84,7 +75,6 @@ js/actions.js         every activity, shared by you and Liqah
 js/ai.js              Liqah's decision system
 js/catalog.js         wider-world items, areas, building pieces
 js/homestead.js       gathering, orchard, shops, building, family
-js/estate.js          soil, disease, bridges, upper floors, redecorating, animal growth
 js/sim.js             time, needs, weather, plants, animals, offline progress
 js/characters.js      3D people and animals, animation
 js/world.js           3D environment, camera, picking
@@ -92,7 +82,6 @@ js/world2.js          forest, orchard, buildings and children in 3D
 js/ui.js              menus and HUD
 js/ui2.js             storage, shops, building, family, map
 js/audio.js           music, ambient sound and effects
-js/voice.js           spoken lines
 js/main.js            startup, input, saving
 js/transport.js       relay address, WebSocket and two-tab transports
 js/net.js             host and guest protocol, validation, interpolation
@@ -141,20 +130,22 @@ A new garden asks whether you play **Hamdhan** or **Liqah**. The other one is ru
 
 ## Tests
 ```
-node --test tests/*.test.js          # 82 rule and multiplayer tests
+node --test tests/*.test.js          # 63 rule and multiplayer tests
 python3 tests/browser.py             # interface test, desktop and phone size; needs Playwright
 python3 tests/browser_mp.py          # two browsers playing together
 python3 tests/preview.py shots       # scene pictures through a simple stand-in renderer
 ```
 three.js could not be downloaded in the build environment. The browser tests use a stand-in that draws nothing; the preview uses a simple software renderer that shows shapes and layout only. **Real 3D lighting, shadows, performance, tap accuracy and animation have not been seen running.**
 
+## Not built
+- Soil types and plant disease.
+- Bridges and separate storage buildings (cabinets add storage instead).
+- Walking up to upper floors: they can be built and seen, but nobody can climb to them or use furniture there.
+- Redecorating the original house: new building and furniture go on the building land.
+- Animals growing from young to adult.
+- Voices.
+
 ## Limitations
-- The first house's built-in furniture can be recoloured but not moved. Extra indoor items go in 12 fixed places; they are mainly decoration, though they count for comfort, cribs and toys.
-- Bridges can only be built at the two marked sites.
-- Storage buildings add room to the shared bags; they do not hold separate contents.
-- You go upstairs by tapping stairs; the keyboard does not climb them. Children and animals stay on the ground floor. The AI partner follows you up when needed but does not pick upstairs furniture on its own.
-- The AI partner treats sick plants and uses compost, but never builds bridges or changes soil types.
-- Voices use the speech voices on your device, so they differ between phones and computers; with none, you hear a murmur. Nobody has listened to them.
 - Multiplayer: two players only. If the host's phone suspends the browser, the room pauses until they return.
 - Multiplayer has been tested with the local server on one computer, not on a live Vercel deployment, with a real Redis, or over a slow network. The `ws` and `redis` packages were replaced by stand-ins in tests.
 - Animals move freely inside the yard without pathfinding. Characters, children and animals can overlap.

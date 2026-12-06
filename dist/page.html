@@ -350,64 +350,14 @@ body.building #hud{display:none}
     fertilizer: { e: '💩', n: '2 fertilizer', cost: { wood: 1, sand: 1 }, bag: 'supplies', k: 'fertilizer', q: 2 }
   };
 
-  /* ---------- soil and plant disease ---------- */
-  /* drain: how fast it dries; sick: how easily disease starts there */
-  const soils = {
-    loam:  { e: '🟤', n: 'Loam',       drain: 1,    sick: 1,    col: 0xb98d5c, cost: { wood: 2 },  d: 'Balanced soil.' },
-    sandy: { e: '🟡', n: 'Sandy soil', drain: 1.45, sick: 0.75, col: 0xe2c98a, cost: { sand: 2 },  d: 'Drains fast and stays healthier.' },
-    clay:  { e: '🟠', n: 'Clay soil',  drain: 0.65, sick: 1.4,  col: 0xb8694a, cost: { stone: 2 }, d: 'Holds water, but disease likes it.' }
-  };
-  const likes = { loam: ['tomato', 'strawberry', 'herbs', 'rose', 'tulip', 'daisy'], sandy: ['carrot', 'potato', 'onion', 'lavender'], clay: ['corn', 'pumpkin', 'sunflower', 'lily'] };
-  for (const k in likes) likes[k].forEach(id => { D.crops[id].soil = k; });
-  const naturalSoil = i => i >= 100 ? ['loam', 'loam', 'sandy', 'clay'][(i - 100) % 4] : ['sandy', 'sandy', 'loam', 'loam', 'clay', 'clay'][i % 6];
-  const diseases = { mildew: { e: '🌫️', n: 'Mildew', col: 0xd9dde2 }, blight: { e: '🍂', n: 'Blight', col: 0x4a3626 }, pests: { e: '🐛', n: 'Pests', col: 0x2f6b1f } };
-  Object.assign(supplies, {
-    remedy:  it('🧴', 'Plant remedy', 9, { d: 'Cures a sick plant and protects it for a day.' }),
-    compost: it('🍂', 'Compost', 7, { d: 'Dig into empty soil: faster growth and less disease for three crops.' })
-  });
-  recipes.compost = { e: '🍂', n: '2 compost', cost: { wood: 3 }, bag: 'supplies', k: 'compost', q: 2 };
-
-  /* ---------- storage buildings: one square of building land each ---------- */
-  Object.assign(pieces, {
-    pantry: { e: '🥫', n: 'Pantry', slot: 'object', cost: { wood: 16, brick: 8 }, solid: true, store: { food: 100, seeds: 80 }, d: 'A separate building: food +100, seeds +80.' },
-    shed:   { e: '🛖', n: 'Materials shed', slot: 'object', cost: { wood: 20, stone: 10 }, solid: true, store: { materials: 250, general: 40 }, d: 'A separate building: materials +250, general +40.' },
-    barn:   { e: '🏚️', n: 'Barn', slot: 'object', cost: { wood: 30, stone: 6 }, solid: true, store: { supplies: 80, furniture: 40, wardrobe: 30 }, d: 'A separate building: animal supplies +80, furniture +40, wardrobe +30.' }
-  });
-
-  /* ---------- the stream and its bridge sites ---------- */
-  const river = { z0: -23.6, z1: -21.4 };
-  const bridges = [{ x: -30, n: 'Forest bridge' }, { x: 8, n: 'Garden bridge' }];
-  const BRIDGE_COST = { wood: 20, stone: 12 };
-
-  /* ---------- redecorating the first house ---------- */
-  const paints = {
-    wall: [['Cream', 0xfff0dc, 0xc97b63], ['Rose', 0xf6cdd6, 0xb8607a], ['Sage', 0xcfe3c8, 0x6f9469], ['Sky', 0xcbe3f2, 0x5e86a8], ['Butter', 0xffe9a8, 0xc9953f], ['Lilac', 0xded0f0, 0x7d64a6]],
-    floor: [['Original', null], ['Oak', 0xc99a62], ['Walnut', 0x8a6446], ['White tile', 0xeef1f2], ['Blue carpet', 0x8fb3d9], ['Rose carpet', 0xe3a3b6], ['Green carpet', 0x9cc79a]],
-    furn: [['Original', null], ['Berry', 0xb8476a], ['Ocean', 0x3f7fa6], ['Forest', 0x4f8a5c], ['Sunshine', 0xe8b33a], ['Plum', 0x6f4f8f], ['Snow', 0xf2f2f2]]
-  };
-  const PAINT_COST = { wall: 20, floor: 8, furn: 10 };
-  const tintable = ['bed', 'bath', 'sofa', 'table', 'counter', 'fridge'];
-  const decorSpots = [['Bedroom, window side', -11.55, -13.45], ['Bedroom, near corner', -11.5, -9.55], ['Bathroom, back', -7.45, -13.4], ['Bathroom, front', -4.55, -9.55],
-    ['Storage, back', -3.55, -13.45], ['Storage, front', -3.5, -9.55], ['Living room, back', -11.5, -8.45], ['Living room, front', -11.5, -4.55],
-    ['Dining room, back', -4.55, -8.45], ['Dining room, front', -7.45, -4.55], ['Kitchen, front', -3.5, -4.55], ['Bedroom, by the crib', -8.55, -9.55]].map(([n, x, z]) => ({ n, x, z }));
-  const decorKinds = ['plant', 'lamp', 'rug', 'toybox', 'crib'];
-
-  /* ---------- animals growing up ---------- */
-  const petGrow = { baby: 2880, adult: 7200 };
-  const petStages = { cat: ['Kitten', 'Young cat', 'Cat'], bunny: ['Baby bunny', 'Young rabbit', 'Rabbit'], duck: ['Duckling', 'Young duck', 'Duck'], dog: ['Puppy', 'Young dog', 'Dog'], chicken: ['Chick', 'Pullet', 'Hen'] };
-
   /* wild resources: type, position, where to stand */
   const nodes = [];
   const node = (type, x, z) => nodes.push({ type, x, z, sx: x + 1.15, sz: z });
   [[-35, -20], [-31, -16], [-36, -11], [-29, -7], [-35, -2], [-31, 4], [-37, 9], [-29, 13]].forEach(([x, z]) => node('wood', x, z));
-  [[-27, -20], [-33, -18.5], [-27, -1], [-35, 16], [-28, 20]].forEach(([x, z]) => node('stone', x, z));
+  [[-27, -20], [-33, -24], [-27, -1], [-35, 16], [-28, 20]].forEach(([x, z]) => node('stone', x, z));
   [[-31, -9], [-33, 7], [-26, -13]].forEach(([x, z]) => node('mushroom', x, z));
   nodes.push({ type: 'sand', x: 20.6, z: 12.2, sx: 20.9, sz: 12.2 });
-  /* across the stream: only reachable once a bridge is built */
-  [[-24, -29], [15, -31]].forEach(([x, z]) => node('ore', x, z));
-  [[-34, -30], [23, -28]].forEach(([x, z]) => node('oldwood', x, z));
-  [[2, -28], [-11, -31]].forEach(([x, z]) => node('bloom', x, z));
-  const nodeKinds = { ore: { e: '⛓️', n: 'Iron seam', verb: 'Mine iron', regrow: 2000 }, oldwood: { e: '🌲', n: 'Old-growth tree', verb: 'Fell timber', regrow: 2000 }, bloom: { e: '🌸', n: 'Wildflower patch', verb: 'Collect flower seeds', regrow: 1440 }, wood: { e: '🪓', n: 'Forest tree', verb: 'Chop wood', regrow: 900 }, stone: { e: '⛏️', n: 'Rock', verb: 'Mine stone', regrow: 1100 }, mushroom: { e: '🍄', n: 'Mushroom patch', verb: 'Gather mushrooms', regrow: 1300 }, sand: { e: '⏳', n: 'Sand bank', verb: 'Dig sand', regrow: 240 } };
+  const nodeKinds = { wood: { e: '🪓', n: 'Forest tree', verb: 'Chop wood', regrow: 900 }, stone: { e: '⛏️', n: 'Rock', verb: 'Mine stone', regrow: 1100 }, mushroom: { e: '🍄', n: 'Mushroom patch', verb: 'Gather mushrooms', regrow: 1300 }, sand: { e: '⏳', n: 'Sand bank', verb: 'Dig sand', regrow: 240 } };
 
   const orchardPos = i => ({ x: 25.5 + (i % 3) * 5, z: -17 + Math.floor(i / 3) * 5.5 });
   const bedPos = i => ({ x: 25 + (i % 4) * 2.4, z: 11 + Math.floor(i / 4) * 2.6 });
@@ -416,13 +366,12 @@ body.building #hud{display:none}
 
   const unlocks = { orchard: { e: '🌳', n: 'Orchard', cost: 150, d: 'Nine places for fruit trees, east of the garden.' }, flowers: { e: '💐', n: 'Flower garden', cost: 90, d: 'Twelve flower beds, south-east.' } };
 
-  Object.assign(D.bounds, { x0: -40, x1: 40, z0: -36, z1: 34 });
+  Object.assign(D.bounds, { x0: -40, x1: 40, z0: -28, z1: 34 });
   Object.assign(D.places, {
     all: { n: 'Whole world', x: 0, z: 2, r: 45 }, orchard: { n: 'Orchard', x: 30, z: -11, r: 19 }, flowers: { n: 'Flower garden', x: 29, z: 13, r: 17 },
-    meadow: { n: 'North meadow', x: 0, z: -27, r: 30 }, forest: { n: 'Forest', x: -31, z: -3, r: 27 }, build: { n: 'Building land', x: 0, z: 25, r: 26 }
+    forest: { n: 'Forest', x: -31, z: -3, r: 27 }, build: { n: 'Building land', x: 0, z: 25, r: 26 }
   });
-  Object.assign(D, { fruits, materials, furn, clothes, supplies, general, pieces, blueprints, grid, recipes, nodes, nodeKinds, orchardPos, bedPos, unlocks, ORCHARD: 9, BEDS: 12,
-    soils, naturalSoil, diseases, river, bridges, BRIDGE_COST, paints, PAINT_COST, tintable, decorSpots, decorKinds, petGrow, petStages });
+  Object.assign(D, { fruits, materials, furn, clothes, supplies, general, pieces, blueprints, grid, recipes, nodes, nodeKinds, orchardPos, bedPos, unlocks, ORCHARD: 9, BEDS: 12 });
   LG.item = k => D.crops[k] || D.goods[k] || materials[k] || furn[k] || clothes[k] || supplies[k] || general[k];
 })(globalThis.LG = globalThis.LG || {});
 </script>
@@ -434,7 +383,7 @@ body.building #hud{display:none}
   const KEY = 'liqahs-garden-v2', BACKUP = KEY + '-backup', MANUAL = KEY + '-manual', V1 = 'liqahs-garden-v1';
   const zero = (obj, over = {}) => Object.assign(Object.fromEntries(Object.keys(obj).map(k => [k, 0])), over);
 
-  const character = (x, z) => ({ x, z, y: 0, rot: 0, alive: true, hunger: 80, thirst: 80, energy: 85, hygiene: 85, social: 70, happiness: 72, health: 100,
+  const character = (x, z) => ({ x, z, rot: 0, alive: true, hunger: 80, thirst: 80, energy: 85, hygiene: 85, social: 70, happiness: 72, health: 100,
     creativity: 60, temper: 0, act: null, depressed: false, lowMood: 0, goodMood: 0, thought: '' });
 
   function create(difficulty = 'normal', seed = (Date.now() >>> 0)) {
@@ -445,7 +394,7 @@ body.building #hud{display:none}
       rel: { love: 55, affection: 55, trust: 60, harmony: 70, argument: false, apartFor: 0, memories: [], log: [], cool: {}, recent: [] },
       food: zero({ ...D.crops, meal: 0, bread: 0, egg: 0, fish: 0, berries: 0, mushroom: 0, ...D.fruits }, { bread: 3, meal: 1 }),
       seeds: zero({ ...D.crops, ...D.fruits }, { carrot: 4, tomato: 2, sunflower: 1, potato: 1 }),
-      supplies: zero({ petfood: 0, ...D.supplies }, { petfood: 4, remedy: 2, compost: 1 }),
+      supplies: zero({ petfood: 0, ...D.supplies }, { petfood: 4 }),
       materials: zero(D.materials, { wood: 12, stone: 6 }), furniture: zero(D.furn), wardrobe: zero(D.clothes), general: zero(D.general),
       wear: { h: { top: null, hat: null, shoes: null }, l: { top: null, hat: null, shoes: null } },
       unlocks: { orchard: false, flowers: false }, orchard: Array.from({ length: D.ORCHARD }, emptyTree), beds: Array.from({ length: D.BEDS }, () => emptyPlot()),
@@ -453,27 +402,13 @@ body.building #hud{display:none}
       plots: Array.from({ length: D.START_PLOTS }, () => emptyPlot()),
       bushes: D.bushes.map(() => 0), // game time at which each bush is ripe again
       pets: [], nextPet: 1, yard: { feed: 0, water: 60 },
-      house: { clean: 90, wall: 0, floors: D.rooms.map(() => 0), tint: zero(Object.fromEntries(D.tintable.map(k => [k, 0]))), decor: D.decorSpots.map(() => '') },
-      bridges: D.bridges.map(() => false),
+      house: { clean: 90 },
       chores: { day: 1, done: {}, last: null },
       selectedSeed: 'carrot', look: { scarf: false }, aidDay: 0,
       gameOver: null, savedAt: Date.now()
     };
   }
-  /* soil '' means the ground's own soil; compost counts the crops it still feeds */
-  function emptyPlot() { return { crop: null, growth: 0, water: 0, health: 100, dead: false, fert: false, soil: '', compost: 0, sick: '', immune: 0 }; }
-  /* a plot between crops keeps its ground */
-  function resetPlot(p, over) { const { soil, compost, immune } = p; return Object.assign(p, emptyPlot(), { soil, compost, immune }, over); }
-  function cleanPlot(raw) {
-    const q = conform(emptyPlot(), raw);
-    if (!has(D.soils, q.soil)) q.soil = '';
-    q.compost = Math.max(0, Math.min(3, Math.floor(q.compost))); q.immune = Math.max(0, q.immune);
-    if (!has(D.crops, q.crop)) return Object.assign(emptyPlot(), { soil: q.soil, compost: q.compost, immune: q.immune });
-    q.water = LG.clamp(q.water); q.health = LG.clamp(q.health); q.growth = Math.max(0, q.growth);
-    if (!has(D.diseases, q.sick) || q.dead) q.sick = '';
-    return q;
-  }
-  const has = (o, k) => typeof k === 'string' && Object.prototype.hasOwnProperty.call(o, k);
+  function emptyPlot() { return { crop: null, growth: 0, water: 0, health: 100, dead: false, fert: false }; }
   function emptyTree() { return { kind: null, age: 0, water: 0, fruit: 0 }; }
 
   /* Merge untrusted data onto a trusted template: wrong types and non-finite numbers fall back. */
@@ -504,24 +439,24 @@ body.building #hud{display:none}
     for (const id of ['h', 'l']) {
       const p = S.chars[id];
       for (const k of ['hunger', 'thirst', 'energy', 'hygiene', 'social', 'happiness', 'health', 'creativity', 'temper']) p[k] = c(p[k]);
-      p.x = c(p.x, D.bounds.x0, D.bounds.x1); p.z = c(p.z, D.bounds.z0, D.bounds.z1); p.y = c(p.y, 0, (D.grid.levels - 1) * D.grid.storey);
+      p.x = c(p.x, D.bounds.x0, D.bounds.x1); p.z = c(p.z, D.bounds.z0, D.bounds.z1);
       p.act = options.live ? liveAct(raw.chars[id] && raw.chars[id].act) : null;
     }
     for (const k of ['love', 'affection', 'trust', 'harmony']) S.rel[k] = c(S.rel[k]);
     S.rel.memories = S.rel.memories.filter(m => m && typeof m.t === 'string').slice(-60);
     S.rel.log = S.rel.log.filter(m => m && typeof m.t === 'string').slice(-30);
-    S.plots = S.plots.slice(0, D.MAX_PLOTS).map(cleanPlot);
+    S.plots = S.plots.slice(0, D.MAX_PLOTS).map(p => { const q = conform(emptyPlot(), p); if (!D.crops[q.crop]) return emptyPlot(); q.water = c(q.water); q.health = c(q.health); q.growth = Math.max(0, q.growth); return q; });
     while (S.plots.length < D.START_PLOTS) S.plots.push(emptyPlot());
     S.pets = S.pets.filter(p => p && D.pets[p.type]).slice(0, D.MAX_PETS).map(p => {
-      const q = conform(newPet(tpl, p.type), p); q.age = Number.isFinite(p.age) ? Math.max(0, p.age) : D.petGrow.adult; // animals from older saves are grown
-      q.acc = p.acc === 'collar' || p.acc === 'bow' ? p.acc : null;
+      const q = conform(newPet(tpl, p.type), p); q.acc = p.acc === 'collar' || p.acc === 'bow' ? p.acc : null;
       for (const k of ['hunger', 'thirst', 'happiness', 'health', 'energy', 'affection', 'clean']) q[k] = c(q[k]);
       return q;
     });
-    S.beds = tpl.beds.map((_, i) => cleanPlot(S.beds[i]));
+    const plot = p => { const q = conform(emptyPlot(), p); if (!D.crops[q.crop]) return emptyPlot(); q.water = c(q.water); q.health = c(q.health); q.growth = Math.max(0, q.growth); return q; };
+    S.beds = tpl.beds.map((_, i) => plot(S.beds[i]));
     S.orchard = tpl.orchard.map((_, i) => { const t = conform(emptyTree(), S.orchard[i]); if (!Object.prototype.hasOwnProperty.call(D.fruits, t.kind)) return emptyTree(); t.water = c(t.water); t.age = Math.max(0, t.age); t.fruit = Math.max(0, t.fruit); return t; });
     S.nodes = D.nodes.map((_, i) => Number.isFinite(S.nodes[i]) ? Math.max(0, S.nodes[i]) : 0);
-    const int = (v, n) => Number.isInteger(v) && v >= 0 && v < n;
+    const has = (o, k) => typeof k === 'string' && Object.prototype.hasOwnProperty.call(o, k), int = (v, n) => Number.isInteger(v) && v >= 0 && v < n;
     S.build = S.build.filter(b => b && (has(D.pieces, b.p) || has(D.furn, b.p)) && Number.isInteger(b.id) && int(b.i, D.grid.cols + 1) && int(b.j, D.grid.rows + 1) && int(b.lv, D.grid.levels) && ['', 'n', 'w'].includes(b.e)).slice(0, 600).map(b => ({ id: b.id, p: b.p, i: b.i, j: b.j, lv: b.lv, e: b.e }));
     S.nextBuild = Math.max(S.nextBuild, ...S.build.map(b => b.id + 1), 1);
     for (const id of ['h', 'l']) for (const slot in S.wear[id]) { const k = S.wear[id][slot]; if (!has(D.clothes, k) || D.clothes[k].slot !== slot) S.wear[id][slot] = null; }
@@ -538,12 +473,6 @@ body.building #hud{display:none}
     if (!D.crops[S.selectedSeed]) S.selectedSeed = 'carrot';
     S.yard.feed = c(S.yard.feed, 0, 20); S.yard.water = c(S.yard.water);
     S.house.clean = c(S.house.clean);
-    const pick = (v, list) => Number.isInteger(v) && v >= 0 && v < list.length ? v : 0;
-    S.house.wall = pick(S.house.wall, D.paints.wall);
-    S.house.floors = D.rooms.map((_, i) => pick(S.house.floors[i], D.paints.floor));
-    for (const k in S.house.tint) S.house.tint[k] = pick(S.house.tint[k], D.paints.furn);
-    S.house.decor = D.decorSpots.map((_, i) => D.decorKinds.includes(S.house.decor[i]) ? S.house.decor[i] : '');
-    S.bridges = D.bridges.map((_, i) => S.bridges[i] === true);
     S.bushes = D.bushes.map((_, i) => Number.isFinite(S.bushes[i]) ? Math.max(0, S.bushes[i]) : 0);
     if (S.gameOver && typeof S.gameOver !== 'string') S.gameOver = null;
     return S;
@@ -551,7 +480,7 @@ body.building #hud{display:none}
 
   function liveAct(a) {
     if (!a || typeof a !== 'object' || !Object.prototype.hasOwnProperty.call(LG.actions.defs, a.type) || (a.stage !== 'walk' && a.stage !== 'do')) return null;
-    const path = Array.isArray(a.path) ? a.path.filter(q => q && Number.isFinite(q.x) && Number.isFinite(q.z)).slice(0, 200).map(q => Number.isFinite(q.y) ? { x: q.x, z: q.z, y: q.y } : { x: q.x, z: q.z }) : [];
+    const path = Array.isArray(a.path) ? a.path.filter(q => q && Number.isFinite(q.x) && Number.isFinite(q.z)).slice(0, 200) : [];
     const o = { type: a.type, stage: a.stage, path, t: Number.isFinite(a.t) ? a.t : 0, target: a.target === undefined ? null : a.target, extra: typeof a.extra === 'string' ? a.extra : null,
       social: a.social === true, run: a.run === true, walked: Number.isFinite(a.walked) ? a.walked : 0 };
     if (Number.isFinite(a.face)) o.face = a.face;
@@ -561,7 +490,7 @@ body.building #hud{display:none}
   function newPet(S, type) {
     const id = S.nextPet++;
     return { id, type, name: D.pets[type].n + ' ' + id, hunger: 70, thirst: 70, happiness: 70, health: 100, energy: 80, affection: 30, clean: 90,
-      x: -10.5 + (id % 5 - 2) * 1.2, z: 9, rot: 0, mode: 'idle', tx: -10.5, tz: 9, timer: 0, egg: 0, hasEgg: false, found: 0, age: 0 };
+      x: -10.5 + (id % 5 - 2) * 1.2, z: 9, rot: 0, mode: 'idle', tx: -10.5, tz: 9, timer: 0, egg: 0, hasEgg: false, found: 0 };
   }
 
   /* Bring a save from the original single-file game across. */
@@ -574,11 +503,11 @@ body.building #hud{display:none}
     }
     const t = { carrot: 15, tomato: 25, strawberry: 35, sunflower: 30 };
     (o.plots || []).slice(0, D.START_PLOTS).forEach((p, i) => {
-      if (p && D.crops[p.c]) S.plots[i] = Object.assign(emptyPlot(), { crop: p.c, growth: Math.min(1, (p.p || 0) / t[p.c]) * D.crops[p.c].grow, water: 70 });
+      if (p && D.crops[p.c]) S.plots[i] = { crop: p.c, growth: Math.min(1, (p.p || 0) / t[p.c]) * D.crops[p.c].grow, water: 70, health: 100, dead: false };
     });
     if (Number.isFinite(o.hunger)) S.chars.h.hunger = LG.clamp(Math.max(40, o.hunger));
     if (Number.isFinite(o.joy)) S.chars.h.happiness = LG.clamp(Math.max(40, o.joy));
-    (o.pets || []).forEach(p => { if (p && D.pets[p.k] && S.pets.length < D.MAX_PETS) S.pets.push(Object.assign(newPet(S, p.k), { age: D.petGrow.adult })); });
+    (o.pets || []).forEach(p => { if (p && D.pets[p.k] && S.pets.length < D.MAX_PETS) S.pets.push(newPet(S, p.k)); });
     return S;
   }
 
@@ -621,7 +550,7 @@ body.building #hud{display:none}
     return { state: create(), source: 'new', problems };
   }
 
-  LG.state = { emptyTree, liveAct, choose, VERSION, KEY, BACKUP, MANUAL, V1, create, validate, migrateV1, save, load, parse, serialize, newPet, emptyPlot, resetPlot };
+  LG.state = { emptyTree, liveAct, choose, VERSION, KEY, BACKUP, MANUAL, V1, create, validate, migrateV1, save, load, parse, serialize, newPet, emptyPlot };
 })(globalThis.LG = globalThis.LG || {});
 </script>
 <script>
@@ -635,42 +564,26 @@ body.building #hud{display:none}
   [...D.walls, ...D.fences].forEach(([a, b, c, d]) => boxes.push([Math.min(a, c) - R, Math.min(b, d) - R, Math.max(a, c) + R, Math.max(b, d) + R]));
   D.furniture.forEach(f => boxes.push([f.x - f.w / 2 - 0.15, f.z - f.d / 2 - 0.15, f.x + f.w / 2 + 0.15, f.z + f.d / 2 + 0.15]));
   D.trees.forEach(([x, z]) => boxes.push([x - 0.5, z - 0.5, x + 0.5, z + 0.5]));
-  (D.nodes || []).forEach(n => { if (!['mushroom', 'sand', 'bloom'].includes(n.type)) boxes.push([n.x - 0.45, n.z - 0.45, n.x + 0.45, n.z + 0.45]); });
-  if (D.river) boxes.push([D.bounds.x0 - 1, D.river.z0 - 0.1, D.bounds.x1 + 1, D.river.z1 + 0.1]);
+  (D.nodes || []).forEach(n => { if (n.type !== 'mushroom' && n.type !== 'sand') boxes.push([n.x - 0.45, n.z - 0.45, n.x + 0.45, n.z + 0.45]); });
   const wx = i => D.bounds.x0 + i * CELL, wz = j => D.bounds.z0 + j * CELL;
   for (let j = 0; j < rows; j++) for (let i = 0; i < cols; i++) {
     const x = wx(i), z = wz(j);
     if (boxes.some(b => x >= b[0] && x <= b[2] && z >= b[1] && z <= b[3]) || Math.hypot(x - D.lake.x, z - D.lake.z) < D.lake.r + 0.3) grid[j * cols + i] = 1;
   }
   const base = grid.slice();
-  /* one grid per storey: the ground, plus upper floors that only exist where somebody has laid one */
-  const STOREY = D.grid ? D.grid.storey : 1.5, LEVELS = D.grid ? D.grid.levels : 1;
-  const grids = [grid, ...Array.from({ length: LEVELS - 1 }, () => new Uint8Array(cols * rows).fill(1))];
-  const level = y => LG.clamp(Math.round((y || 0) / STOREY), 0, LEVELS - 1);
-  let stairs = [], version = 0;
-  function paint(g, [x0, z0, x1, z1], value, pad) {
-    const a = Math.floor((x0 - pad - D.bounds.x0) / CELL), b = Math.ceil((x1 + pad - D.bounds.x0) / CELL), e = Math.floor((z0 - pad - D.bounds.z0) / CELL), f = Math.ceil((z1 + pad - D.bounds.z0) / CELL);
-    for (let j = Math.max(0, e); j <= Math.min(rows - 1, f); j++) for (let i = Math.max(0, a); i <= Math.min(cols - 1, b); i++) { const x = wx(i), z = wz(j); if (x >= x0 - pad && x <= x1 + pad && z >= z0 - pad && z <= z1 + pad) g[j * cols + i] = value; }
-  }
-  /* solid things the players have built or planted, replaced as a whole.
-     open: places made passable again (bridges). upper: [{ floors, solids }] for storey 1, 2, … links: staircases */
-  function setExtra(list, open = [], upper = [], links = []) {
-    version++;
+  /* solid things the players have built or planted, replaced as a whole */
+  function setExtra(list) {
     grid.set(base);
-    for (const box of list) paint(grid, box, 1, R - 0.08);
-    for (const box of open) paint(grid, box, 0, 0);
-    for (let lv = 1; lv < LEVELS; lv++) {
-      const g = grids[lv], u = upper[lv - 1]; g.fill(1); if (!u) continue;
-      for (const box of u.floors) paint(g, box, 0, 0.001);
-      for (const box of u.solids) paint(g, box, 1, R - 0.08);
+    for (const [x0, z0, x1, z1] of list) {
+      const a = Math.floor((x0 - R + 0.1 - D.bounds.x0) / CELL), b = Math.ceil((x1 + R - 0.1 - D.bounds.x0) / CELL), e = Math.floor((z0 - R + 0.1 - D.bounds.z0) / CELL), f = Math.ceil((z1 + R - 0.1 - D.bounds.z0) / CELL);
+      for (let j = Math.max(0, e); j <= Math.min(rows - 1, f); j++) for (let i = Math.max(0, a); i <= Math.min(cols - 1, b); i++) { const x = wx(i), z = wz(j); if (x >= x0 - R + 0.08 && x <= x1 + R - 0.08 && z >= z0 - R + 0.08 && z <= z1 + R - 0.08) grid[j * cols + i] = 1; }
     }
-    stairs = links.slice(0, 12);
   }
   const ci = x => LG.clamp(Math.round((x - D.bounds.x0) / CELL), 0, cols - 1);
   const cj = z => LG.clamp(Math.round((z - D.bounds.z0) / CELL), 0, rows - 1);
-  const blocked = (x, z, y) => x < D.bounds.x0 || x > D.bounds.x1 || z < D.bounds.z0 || z > D.bounds.z1 || grids[level(y)][cj(z) * cols + ci(x)] === 1;
+  const blocked = (x, z) => x < D.bounds.x0 || x > D.bounds.x1 || z < D.bounds.z0 || z > D.bounds.z1 || grid[cj(z) * cols + ci(x)] === 1;
 
-  function nearestFree(grid, i, j) {
+  function nearestFree(i, j) {
     if (!grid[j * cols + i]) return [i, j];
     for (let r = 1; r < 16; r++) {
       let best = null, bd = 1e9;
@@ -683,19 +596,18 @@ body.building #hud{display:none}
     }
     return null;
   }
-  function clear(a, b, y = a.y) {
+  function clear(a, b) {
     const n = Math.ceil(LG.dist(a, b) / (CELL / 3));
-    for (let k = 0; k <= n; k++) { const t = n ? k / n : 0; if (blocked(a.x + (b.x - a.x) * t, a.z + (b.z - a.z) * t, y)) return false; }
+    for (let k = 0; k <= n; k++) { const t = n ? k / n : 0; if (blocked(a.x + (b.x - a.x) * t, a.z + (b.z - a.z) * t)) return false; }
     return true;
   }
-  /* waypoints on one storey, or null when unreachable */
-  function flat(lv, from, to) {
-    const grid = grids[lv], y = lv * STOREY;
-    const s = nearestFree(grid, ci(from.x), cj(from.z)), g = nearestFree(grid, ci(to.x), cj(to.z));
+  /* returns a list of waypoints, or null when unreachable */
+  function path(from, to) {
+    const s = nearestFree(ci(from.x), cj(from.z)), g = nearestFree(ci(to.x), cj(to.z));
     if (!s || !g) return null;
     const start = s[1] * cols + s[0], goal = g[1] * cols + g[0];
-    const end = blocked(to.x, to.z, y) ? { x: wx(g[0]), z: wz(g[1]) } : { x: to.x, z: to.z };
-    if (clear(from, end, y)) return [end];
+    const end = blocked(to.x, to.z) ? { x: wx(g[0]), z: wz(g[1]) } : { x: to.x, z: to.z };
+    if (clear(from, end)) return [end];
     /* Float64 and a visited set: with rounded costs a node could look improvable forever and flood the queue */
     const done = new Uint8Array(cols * rows), cost = new Float64Array(cols * rows).fill(Infinity), prev = new Int32Array(cols * rows).fill(-1), heap = [];
     const push = (f, n) => { heap.push([f, n]); let i = heap.length - 1; while (i) { const p = (i - 1) >> 1; if (heap[p][0] <= f) break; [heap[i], heap[p]] = [heap[p], heap[i]]; i = p; } };
@@ -723,39 +635,12 @@ body.building #hud{display:none}
     pts.reverse(); pts.push(end);
     const out = []; let at = from, i = 0;
     while (i < pts.length) {
-      let k = pts.length - 1; while (k > i && !clear(at, pts[k], y)) k--;
+      let k = pts.length - 1; while (k > i && !clear(at, pts[k])) k--;
       out.push(pts[k]); at = pts[k]; i = k + 1;
     }
     return out;
   }
-  const at = (q, lv) => ({ x: q.x, z: q.z, y: lv * STOREY });
-  const length = (from, pts) => pts.reduce((n, q) => { const d = Math.hypot(q.x - from.x, q.z - from.z) + Math.abs((q.y || 0) - (from.y || 0)); from = q; return n + d; }, 0);
-  /* walk to a staircase, climb or descend it, and carry on from there; shortest of the choices */
-  function route(from, lv, to, goal, detoured) {
-    if (lv === goal) {
-      const p = flat(lv, from, to);
-      if (p) return p.map(q => at(q, lv));
-      if (!lv || detoured) return null; // two separate upper floors are joined through the ground
-    }
-    const dir = lv < goal ? 1 : -1;
-    let best = null, bd = Infinity;
-    for (const st of stairs) {
-      if (st.lv !== (dir > 0 ? lv : lv - 1)) continue;
-      const entry = dir > 0 ? st.foot : st.top, climb = dir > 0 ? [at(st.base, lv), at(st.top, lv + 1)] : [at(st.base, lv - 1), at(st.foot, lv - 1)];
-      const first = flat(lv, from, entry); if (!first) continue;
-      const last = climb[climb.length - 1], rest = route(last, lv + dir, to, goal, detoured || lv === goal); if (!rest) continue;
-      const all = [...first.map(q => at(q, lv)), ...(dir > 0 ? climb : [at(st.top, lv), ...climb]), ...rest], d = length(at(from, lv), all);
-      if (d < bd) { bd = d; best = all; }
-    }
-    return best;
-  }
-  /* returns a list of waypoints, or null when unreachable. y says which storey. */
-  function path(from, to) {
-    const a = level(from.y), b = level(to.y);
-    if (!a && !b) return flat(0, from, to);
-    return route(from, a, to, b, false);
-  }
-  LG.nav = { setExtra, path, blocked, clear, level, version: () => version };
+  LG.nav = { setExtra, path, blocked, clear };
 })(globalThis.LG = globalThis.LG || {});
 </script>
 <script>
@@ -765,9 +650,7 @@ body.building #hud{display:none}
   const D = LG.data;
   const CAP = { food: 100, seeds: 80, supplies: 60, materials: 300, furniture: 40, wardrobe: 30, general: 60 };
   const total = (S, bag) => Object.values(S[bag]).reduce((a, b) => a + b, 0);
-  /* cabinets and the separate storage buildings add room */
-  const bonus = (b, bag) => b.p === 'cabinet' ? bag === 'materials' || bag === 'general' ? 40 : 0 : D.pieces && D.pieces[b.p] && D.pieces[b.p].store && D.pieces[b.p].store[bag] || 0;
-  const cap = (S, bag) => CAP[bag] + (S.build || []).reduce((n, b) => n + bonus(b, bag), 0);
+  const cap = (S, bag) => CAP[bag] + ((bag === 'materials' || bag === 'general') && S.build ? S.build.filter(b => b.p === 'cabinet').length * 40 : 0);
   const room = (S, bag) => Math.max(0, cap(S, bag) - total(S, bag));
   const has = (S, bag, k, n = 1) => (S[bag][k] || 0) >= n;
   function add(S, bag, k, n = 1) {
@@ -834,7 +717,7 @@ body.building #hud{display:none}
     LG.emit(S, 'toast', noSeeds ? 'A neighbour left bread and carrot seeds at the door.' : 'A neighbour left some bread at the door.');
     return true;
   }
-  LG.economy = { cap, CAP, bonus, total, room, has, add, take, buy, sell, sellExtras, plotCost, aid };
+  LG.economy = { cap, CAP, total, room, has, add, take, buy, sell, sellExtras, plotCost, aid };
 })(globalThis.LG = globalThis.LG || {});
 </script>
 <script>
@@ -930,11 +813,9 @@ body.building #hud{display:none}
   const gain = (p, d) => { for (const k in d) p[k] = c(p[k] + d[k]); };
   const joy = (p, v) => gain(p, { happiness: v * (p.depressed && v > 0 ? 0.5 : 1) });
   const pet = (S, id) => S.pets.find(p => p.id === id);
-  const near = (S, t, off = 0.9) => ({ x: t.x + off, z: t.z, y: t.y || 0, face: -Math.PI / 2 });
+  const near = (S, t, off = 0.9) => ({ x: t.x + off, z: t.z, face: -Math.PI / 2 });
   const plotSpot = (S, w, i) => { const p = D.plotPos(i); return { x: p.x, z: p.z + 0.95, face: Math.PI }; };
   const own = (s, w) => ({ x: s[w].x, z: s[w].z, face: s.face });
-  const here = p => ({ x: p.x, z: p.z, y: p.y || 0 });
-  const apart = (a, b) => LG.dist(a, b) + Math.abs((a.y || 0) - (b.y || 0)) * 3; // a floor between two people is a real distance
   const chore = (S, k) => { S.chores.done[k] = true; };
   const partnerFree = (S, w) => {
     const o = S.chars[other(w)];
@@ -993,18 +874,18 @@ body.building #hud{display:none}
       begin: (S, w) => { turn(S, w); reply(S, NAME[w] === NAME[S.player] ? NAME[w] + ' is shouting!' : NAME[w] + ': “' + SHOUTS[Math.floor(LG.rand(S) * SHOUTS.length)] + '”', NAME[w] + ' is shouting!'); },
       tick: (S, w) => turn(S, w),
       done: (S, w) => { const p = S.chars[w], o = S.chars[other(w)];
-        if (apart(p, o) > 3.5) return cool(p, 10);
+        if (LG.dist(p, o) > 3.5) return cool(p, 10);
         R.startArgument(S, 'There was shouting.');
         cool(p, 35); o.temper = c(o.temper + 12); joy(o, -6); joy(p, -2);
         R.change(S, { harmony: -6, affection: -3, trust: -2 }); R.log(S, NAME[w] + ' shouted at ' + NAME[other(w)]); } },
-    stomp: { label: 'Stomping and fuming', anim: 'stomp', dur: 15, spot: (S, w) => here(S.chars[w]),
+    stomp: { label: 'Stomping and fuming', anim: 'stomp', dur: 15, spot: (S, w) => ({ x: S.chars[w].x, z: S.chars[w].z }),
       check: (S, w) => S.chars[w].temper < 20 ? NAME[w] + ' is calm' : null,
       tick: (S, w, m) => { cool(S.chars[w], m * 2.4); gain(S.chars[w], { energy: -m * 0.15 }); } },
     storm: { label: 'Storming off', anim: 'sulk', dur: 40,
       spot: (S, w) => { const o = S.chars[other(w)]; return [Sp.picnic[w], Sp.bench, Sp.trough].slice().sort((a, b) => LG.dist(b, o) - LG.dist(a, o))[0]; },
       check: (S, w) => S.chars[w].temper < 40 && !S.rel.argument ? NAME[w] + ' has no reason to storm off' : null,
       begin: (S, w) => turn(S, w, true), tick: (S, w, m) => cool(S.chars[w], m * 0.9), done: S => R.change(S, { harmony: -2 }) },
-    calm: { label: 'Taking a breath', anim: 'calm', dur: 20, spot: (S, w) => here(S.chars[w]),
+    calm: { label: 'Taking a breath', anim: 'calm', dur: 20, spot: (S, w) => ({ x: S.chars[w].x, z: S.chars[w].z }),
       check: (S, w) => S.chars[w].temper < 10 ? NAME[w] + ' is already calm' : null,
       tick: (S, w, m) => { cool(S.chars[w], m * 2.5); joy(S.chars[w], m * 0.1); } },
     walk: { label: 'Walking', dur: 0, spot: (S, w, t) => t },
@@ -1021,7 +902,7 @@ body.building #hud{display:none}
       check: (S, w) => S.chars[w].energy > 90 ? NAME[w] + ' is not sleepy' : null,
       tick: (S, w, m) => { const p = S.chars[w]; gain(p, { energy: m * (p.depressed ? 0.17 : 0.22) }); },
       until: (S, w) => { const p = S.chars[w], h = LG.clock(S).hour; const night = h >= 21 || h < 6; return p.energy >= 99 && !night || p.hunger < 8 || p.thirst < 8; } },
-    nap: { label: 'Collapsed from exhaustion', anim: 'sleep', dur: 150, spot: (S, w) => here(S.chars[w]), tick: (S, w, m) => gain(S.chars[w], { energy: m * 0.14 }), done: (S, w) => joy(S.chars[w], -6) },
+    nap: { label: 'Collapsed from exhaustion', anim: 'sleep', dur: 150, spot: (S, w) => ({ x: S.chars[w].x, z: S.chars[w].z }), tick: (S, w, m) => gain(S.chars[w], { energy: m * 0.14 }), done: (S, w) => joy(S.chars[w], -6) },
     bathe: { label: 'Bathing', anim: 'bathe', dur: 25, spot: () => Sp.bath, done: (S, w) => { gain(S.chars[w], { hygiene: 80 }); joy(S.chars[w], 3); S.house.clean = c(S.house.clean - 2); } },
     relax: { label: 'Relaxing', anim: 'sit', dur: 45, spot: (S, w) => own(Sp.sofa, w), tick: (S, w, m) => { joy(S.chars[w], m * 0.18); gain(S.chars[w], { energy: m * 0.05 }); } },
     craft: { label: 'Crafting at the workbench', anim: 'build', dur: 60, spot: () => Sp.bench, check: (S, w) => S.chars[w].energy < 15 ? 'Too tired to craft' : null,
@@ -1030,14 +911,14 @@ body.building #hud{display:none}
       tick: (S, w, m) => { S.house.clean = c(S.house.clean + m * 1.4); gain(S.chars[w], { energy: -m * 0.08, hygiene: -m * 0.1 }); }, done: S => chore(S, 'clean') },
     plant: { label: 'Planting', anim: 'garden', dur: 10, spot: plotSpot,
       check: (S, w, i, x) => { const p = LG.plotAt(S, i); if (!p) return 'No such plot'; if (p.crop) return 'That plot is taken'; const k = x || S.selectedSeed; if (!D.crops[k]) return 'Choose a seed first'; if (i >= 100 && !D.crops[k].flower) return 'Flower beds are for flowers'; return E.has(S, 'seeds', x || S.selectedSeed) ? null : 'Out of ' + D.crops[x || S.selectedSeed].n.toLowerCase() + ' seeds'; },
-      done: (S, w, i, x) => { const k = x || S.selectedSeed, p = LG.plotAt(S, i); if (!p || p.crop || !E.take(S, 'seeds', k)) return; LG.state.resetPlot(p, { crop: k, water: 45 }); gain(S.chars[w], { energy: -2, hygiene: -2 }); } },
+      done: (S, w, i, x) => { const k = x || S.selectedSeed, p = LG.plotAt(S, i); if (!p || p.crop || !E.take(S, 'seeds', k)) return; Object.assign(p, LG.state.emptyPlot(), { crop: k, water: 45 }); gain(S.chars[w], { energy: -2, hygiene: -2 }); } },
     water: { label: 'Watering', anim: 'garden', dur: 8, spot: plotSpot,
       check: (S, w, i) => { const p = LG.plotAt(S, i); return !p || !p.crop || p.dead ? 'Nothing to water' : p.water > 92 ? 'The soil is already wet' : null; },
       done: (S, w, i, x) => { const p = LG.plotAt(S, i); if (!p || !p.crop || p.dead) return; p.water = 100; gain(S.chars[w], { energy: -1 }); if (!LG.allPlots(S).some(([, q]) => q.crop && !q.dead && q.water < 35)) chore(S, 'water'); carryOn(S, w, 'water', x); } },
     harvest: { label: 'Harvesting', anim: 'garden', dur: 8, spot: plotSpot,
       check: (S, w, i) => { const p = LG.plotAt(S, i); return !p || !p.crop || p.dead || p.growth < D.crops[p.crop].grow ? 'Not ready yet' : !E.room(S, 'food') ? 'Food storage is full' : null; },
-      done: (S, w, i, x) => { const p = LG.plotAt(S, i); if (A.harvest.check(S, w, i)) return; const k = p.crop, n = E.add(S, 'food', k, p.health > 75 ? 2 : 1); S.coins += 1; if (p.health > 40) E.add(S, 'seeds', k); LG.state.resetPlot(p, { compost: Math.max(0, p.compost - 1) }); joy(S.chars[w], 3); gain(S.chars[w], { energy: -2, hygiene: -3 }); LG.emit(S, 'toast', NAME[w] + ' harvested ' + n + ' ' + D.crops[k].e); carryOn(S, w, 'harvest', x); } },
-    clear: { label: 'Pulling up a plant', anim: 'garden', dur: 8, spot: plotSpot, check: (S, w, i) => { const p = LG.plotAt(S, i); return p && p.crop && (p.dead || p.sick) ? null : 'Nothing to clear'; }, done: (S, w, i) => { const p = LG.plotAt(S, i); if (p && (p.dead || p.sick)) LG.state.resetPlot(p); gain(S.chars[w], { hygiene: -2 }); } },
+      done: (S, w, i, x) => { const p = LG.plotAt(S, i); if (A.harvest.check(S, w, i)) return; const k = p.crop, n = E.add(S, 'food', k, p.health > 75 ? 2 : 1); S.coins += 1; if (p.health > 40) E.add(S, 'seeds', k); Object.assign(p, LG.state.emptyPlot()); joy(S.chars[w], 3); gain(S.chars[w], { energy: -2, hygiene: -3 }); LG.emit(S, 'toast', NAME[w] + ' harvested ' + n + ' ' + D.crops[k].e); carryOn(S, w, 'harvest', x); } },
+    clear: { label: 'Clearing a dead plant', anim: 'garden', dur: 8, spot: plotSpot, check: (S, w, i) => LG.plotAt(S, i) && LG.plotAt(S, i).dead ? null : 'Nothing to clear', done: (S, w, i) => { const p = LG.plotAt(S, i); if (p) Object.assign(p, LG.state.emptyPlot()); gain(S.chars[w], { hygiene: -2 }); } },
     fillFeed: { label: 'Filling the feeder', anim: 'garden', dur: 8, spot: () => Sp.trough,
       check: S => S.yard.feed >= 17 ? 'The feeder is full' : !E.has(S, 'supplies', 'petfood') && !E.has(S, 'food', 'carrot') ? 'Buy pet food (or harvest carrots)' : null,
       done: S => { while (S.yard.feed <= 16 && (E.take(S, 'supplies', 'petfood') || E.take(S, 'food', 'carrot'))) { S.yard.feed += 4; } chore(S, 'pets'); } },
@@ -1121,8 +1002,8 @@ body.building #hud{display:none}
     while (left > 0 && a.path.length) {
       const t = a.path[0], dx = t.x - p.x, dz = t.z - p.z, d = Math.hypot(dx, dz);
       if (d > 0.001) p.rot = Math.atan2(dx, dz);
-      if (d <= left) { p.x = t.x; p.z = t.z; if (t.y !== undefined) p.y = t.y; left -= d; a.path.shift(); }
-      else { p.x += dx / d * left; p.z += dz / d * left; if (t.y !== undefined) p.y = (p.y || 0) + (t.y - (p.y || 0)) * left / d; left = 0; } // height follows the staircase
+      if (d <= left) { p.x = t.x; p.z = t.z; left -= d; a.path.shift(); }
+      else { p.x += dx / d * left; p.z += dz / d * left; left = 0; }
     }
     a.walked = (a.walked || 0) + minutes; // the partner drawn into a hug has no starting value
     return !a.path.length;
@@ -1201,9 +1082,6 @@ body.building #hud{display:none}
       if (n.type === 'wood') { const q = E.add(S, 'materials', 'wood', 5 + (E.has(S, 'general', 'axe') ? 2 : 0)); msg = 'You collected ' + q + ' 🪵'; rare(S, 'acorn', 0.06); }
       else if (n.type === 'stone') { const q = E.add(S, 'materials', 'stone', 4 + (E.has(S, 'general', 'pickaxe') ? 2 : 0)); msg = 'You collected ' + q + ' 🪨'; if (LG.rand(S) < (E.has(S, 'general', 'pickaxe') ? 0.6 : 0.35)) msg += ' and ' + E.add(S, 'materials', 'iron', 1) + ' ⛓️'; rare(S, 'crystal', 0.06); }
       else if (n.type === 'sand') { msg = 'You collected ' + E.add(S, 'materials', 'sand', 4) + ' sand'; rare(S, 'relic', 0.05); }
-      else if (n.type === 'ore') { msg = 'You mined ' + E.add(S, 'materials', 'iron', 3 + (E.has(S, 'general', 'pickaxe') ? 1 : 0)) + ' ⛓️ and ' + E.add(S, 'materials', 'stone', 2) + ' 🪨'; rare(S, 'crystal', 0.15); }
-      else if (n.type === 'oldwood') { msg = 'You collected ' + E.add(S, 'materials', 'wood', 12 + (E.has(S, 'general', 'axe') ? 3 : 0)) + ' 🪵'; rare(S, 'acorn', 0.18); }
-      else if (n.type === 'bloom') { const kinds = ['rose', 'tulip', 'lavender', 'daisy', 'lily'], k = kinds[Math.floor(LG.rand(S) * kinds.length)]; msg = 'You collected ' + E.add(S, 'seeds', k, 3) + ' ' + D.crops[k].n.toLowerCase() + ' seeds ' + D.crops[k].e; rare(S, 'feather', 0.1); }
       else { msg = 'You collected ' + E.add(S, 'food', 'mushroom', winter ? 1 : 3) + ' 🍄'; rare(S, 'feather', 0.08); }
       LG.emit(S, 'toast', msg); } };
   const baseFishDone = defs.fish.done;
@@ -1228,7 +1106,6 @@ body.building #hud{display:none}
     if (at(S, slot, q.i, q.j, lv, q.e)) return 'Something is already there';
     if (lv > 0 && !cellEdges(S, i, j, lv - 1).some(Boolean)) return 'Upper floors need walls underneath';
     if (slot === 'roof' && !cellEdges(S, i, j, lv).some(Boolean)) return 'A roof needs a wall to rest on';
-    const why = LG.estate.spotRule(S, p, i, j, lv); if (why) return why;
     if (slot === 'object' && lv === 0) { const x = G.x0 + i * 2 + 1, z = G.z0 + j * 2 + 1; if ([S.chars.h, S.chars.l].some(m => Math.abs(m.x - x) < 0.9 && Math.abs(m.z - z) < 0.9)) return 'Someone is standing there'; }
     if (S.build.length >= 600) return 'That is as much as this land can hold';
     return null;
@@ -1248,7 +1125,6 @@ body.building #hud{display:none}
     const k = S.build.findIndex(b => b.id === id); if (k < 0) return no('Nothing to remove');
     const b = S.build[k], edges = s => cellEdges(S, b.i, b.j, s);
     if (slotOf(b.p) === 'edge' && S.build.some(o => o.lv === b.lv + 1)) return no('Remove the storey above first');
-    const why = LG.estate.keepRule(S, b); if (why) return no(why);
     S.build.splice(k, 1);
     const { bag, cost } = price(b.p); for (const m in cost) E.add(S, bag, m, cost[m]);
     bump(S); sync(S); return ok('Removed');
@@ -1291,25 +1167,25 @@ body.building #hud{display:none}
     const size = cells >= 16 ? 3 : cells >= 9 ? 2 : cells >= 4 ? 1 : 0;
     return { cells, tall, size, name: ['No new house yet', 'Starter house', 'Medium house', 'Large family house'][size] + (tall ? ', two storeys' : '') };
   }
-  const comfort = S => new Set([...S.build.filter(b => own(D.furn, b.p)).map(b => b.p), ...S.house.decor.filter(Boolean)]).size;
+  const comfort = S => new Set(S.build.filter(b => own(D.furn, b.p)).map(b => b.p)).size;
   const capBonus = S => S.build.filter(b => b.p === 'cabinet').length * 40;
 
   /* tell pathfinding about solid things that were built */
-  let navSig = null, navVersion = -1;
+  let navSig = null;
   function sync(S) {
     const list = [];
     for (const b of S.build) {
       if (b.lv) continue; const x = G.x0 + b.i * 2, z = G.z0 + b.j * 2, slot = slotOf(b.p);
       if (slot === 'edge' && D.pieces[b.p].solid) list.push(b.e === 'n' ? [x - 0.1, z - 0.15, x + 2.1, z + 0.15] : [x - 0.15, z - 0.1, x + 0.15, z + 2.1]);
-      else if (slot === 'object') list.push(LG.estate.objectBox(b));
+      else if (slot === 'object') list.push([x + 0.55, z + 0.55, x + 1.45, z + 1.45]);
     }
     if (S.unlocks.orchard) S.orchard.forEach((t, i) => { if (t.kind) { const p = D.orchardPos(i); list.push([p.x - 0.35, p.z - 0.35, p.x + 0.35, p.z + 0.35]); } });
-    const more = LG.estate.navParts(S), sig = JSON.stringify([list, more]);
-    if (sig !== navSig || navVersion !== LG.nav.version()) { navSig = sig; LG.nav.setExtra(list, more.open, more.upper, more.stairs); navVersion = LG.nav.version(); }
+    const sig = JSON.stringify(list);
+    if (sig !== navSig) { navSig = sig; LG.nav.setExtra(list); }
   }
 
   const piece = (S, id) => S.build.find(b => b.id === id);
-  const use = (label, anim, kind, extra) => Object.assign({ label, anim, spot: (S, w, id) => { const b = piece(S, id); return b ? LG.estate.beside(S, b) : null; },
+  const use = (label, anim, kind, extra) => Object.assign({ label, anim, spot: (S, w, id) => { const b = piece(S, id); if (!b || b.lv) return null; return { x: G.x0 + b.i * 2 + 1, z: G.z0 + b.j * 2 + 1.75, face: 0 }; },
     check: (S, w, id) => { const b = piece(S, id); return !b || D.furn[b.p] === undefined || D.furn[b.p].use !== kind ? 'That is no longer there' : null; } }, extra);
   Object.assign(defs, {
     bunk: use('Sleeping', 'sleep', 'bunk', { dur: Infinity, tick: (S, w, m) => gain(S.chars[w], { energy: m * 0.22 }), until: (S, w) => { const p = S.chars[w], h = LG.clock(S).hour; return p.energy >= 99 && !(h >= 21 || h < 6) || p.hunger < 8 || p.thirst < 8; } }),
@@ -1322,7 +1198,7 @@ body.building #hud{display:none}
   const PREGNANCY = 4320, BABY = 4320, TODDLER = 11520, MAX_KIDS = 3;
   const stage = k => k.age < BABY ? 'baby' : k.age < TODDLER ? 'toddler' : 'child';
   const kidBy = (S, id) => S.kids.find(k => k.id === id);
-  const cribs = S => S.furniture.crib + S.build.filter(b => b.p === 'crib').length + S.house.decor.filter(k => k === 'crib').length;
+  const cribs = S => S.furniture.crib + S.build.filter(b => b.p === 'crib').length;
   const maxKids = S => Math.min(MAX_KIDS, 1 + home(S).size);
   function familyBlock(S) {
     if (S.preg > 0) return 'A baby is already on the way';
@@ -1332,7 +1208,7 @@ body.building #hud{display:none}
     if (R.score(S) < 70) return 'Grow closer first (relationship ' + R.score(S) + ' of 70)';
     return null;
   }
-  defs.family = { label: 'Talking about a baby', anim: 'hug', dur: 40, social: true, spot: (S, w) => { const o = S.chars[A.other(w)]; return { x: o.x + 0.9, z: o.z, y: o.y || 0, face: -Math.PI / 2 }; },
+  defs.family = { label: 'Talking about a baby', anim: 'hug', dur: 40, social: true, spot: (S, w) => { const o = S.chars[A.other(w)]; return { x: o.x + 0.9, z: o.z, face: -Math.PI / 2 }; },
     check: (S, w) => { const o = S.chars[A.other(w)]; if (!o.alive) return NAME[A.other(w)] + ' is gone'; if (o.act && (o.act.social || o.act.stage === 'do' && (o.act.type === 'sleep' || S.coop))) return NAME[A.other(w)] + ' is busy'; return familyBlock(S); },
     done: S => { if (familyBlock(S)) return; S.preg = PREGNANCY; bump(S); R.change(S, { love: 8, affection: 6, harmony: 6 }); R.remember(S, 'We decided to grow our family'); LG.emit(S, 'toast', 'A baby is on the way! About three days to go. Liqah needs extra food and rest.'); } };
 
@@ -1348,7 +1224,7 @@ body.building #hud{display:none}
       S.preg -= m;
       if (S.preg <= 0) { S.preg = 0; const kid = newKid(S); S.kids.push(kid); bump(S); R.change(S, { love: 10, harmony: 10 }); gain(S.chars.h, { happiness: 20 }); gain(S.chars.l, { happiness: 20, energy: -20 }); R.remember(S, kid.name + ' was born'); LG.emit(S, 'toast', 'Welcome, little ' + kid.name + '! 👶'); }
     }
-    const toys = S.build.some(b => b.p === 'toybox') || S.furniture.toybox > 0 || S.house.decor.includes('toybox');
+    const toys = S.build.some(b => b.p === 'toybox') || S.furniture.toybox > 0;
     for (const q of S.kids) {
       const was = stage(q); q.age += m * (off ? 0.5 : 1); const st = stage(q);
       if (st !== was) { bump(S); R.remember(S, q.name + ' is now a ' + st); LG.emit(S, 'toast', q.name + ' has grown into a ' + st + ' 🎉'); }
@@ -1458,8 +1334,6 @@ body.building #hud{display:none}
       case 'make': return make(S, who, a.k);
       case 'unlock': return unlock(S, a.k);
       case 'rename': return rename(S, a.id, a.name);
-      case 'paint': return LG.estate.paint(S, a.what, a.id, a.c);
-      case 'decor': return LG.estate.decorate(S, a.slot, a.k);
       default: return no('Unknown request');
     }
   }
@@ -1484,7 +1358,6 @@ body.building #hud{display:none}
     if (S.supplies.ball > 0) S.pets.forEach(p => { p.happiness = c(p.happiness + h * 0.6); });
     S.pets.forEach(p => { if (p.acc === 'collar') p.affection = c(p.affection + h * 0.2); });
     kids(S, m);
-    LG.estate.settle(S);
   }
   function aiOptions(S, who, add) {
     const p = S.chars[who];
@@ -1504,204 +1377,6 @@ body.building #hud{display:none}
 
   LG.plotAt = plotAt; LG.allPlots = allPlots;
   LG.homestead = { tick, aiOptions, command, sync, cellAt, edgeOf, validSpot, slotOf, home, comfort, capBonus, planCost, plan, offers, transfers, stage, familyBlock, maxKids, cribs, ripeTree, PREGNANCY };
-})(globalThis.LG = globalThis.LG || {});
-</script>
-<script>
-/* Soil and plant disease, bridges, staircases and upper floors, redecorating, and animals growing up.
-   Pure logic: no DOM, no rendering. */
-(function (LG) {
-  'use strict';
-  const D = LG.data, E = LG.economy, R = LG.rel, A = LG.actions, defs = A.defs, NAME = A.NAME, G = D.grid, c = LG.clamp;
-  const ok = msg => ({ ok: true, msg }), no = msg => ({ ok: false, msg });
-  const own = (o, k) => typeof k === 'string' && Object.prototype.hasOwnProperty.call(o, k);
-  const gain = (p, d) => { for (const k in d) p[k] = c(p[k] + d[k]); };
-  const bump = S => { S.revision = (S.revision || 0) + 1; };
-  const affords = (S, cost) => Object.entries(cost).every(([k, n]) => E.has(S, 'materials', k, n));
-  const missing = (S, cost) => Object.entries(cost).filter(([k, n]) => (S.materials[k] || 0) < n).map(([k, n]) => (n - (S.materials[k] || 0)) + ' more ' + D.materials[k].n.toLowerCase()).join(', ');
-  const pay = (S, cost) => Object.entries(cost).forEach(([k, n]) => E.take(S, 'materials', k, n));
-
-  /* ---------- soil ---------- */
-  const soilOf = (i, p) => p.soil || D.naturalSoil(i);
-  const suits = (i, p) => !!p.crop && D.crops[p.crop].soil === soilOf(i, p);
-  const growth = (i, p) => (suits(i, p) ? 1.25 : 1) * (p.compost ? 1.15 : 1) * (p.sick ? 0.4 : 1);
-
-  /* ---------- disease ---------- */
-  const RATE = 0.00003, SPREAD = 0.0002;
-  const harsh = S => ({ relaxed: 0.4, normal: 1, survival: 1.6 }[S.difficulty] || 1);
-  const neighbours = (S, i) => LG.allPlots(S).filter(([k]) => k !== i && LG.dist(D.plotPos(k), D.plotPos(i)) < 2.8);
-  /* which disease today's conditions favour */
-  function kindFor(S, i, p) {
-    const w = S.weather.type, roll = LG.rand(S);
-    if (w === 'rain' || w === 'storm' || p.water > 85) return roll < 0.6 ? 'mildew' : 'blight';
-    if (w === 'sunny' || w === 'windy') return roll < 0.7 ? 'pests' : 'blight';
-    return roll < 0.34 ? 'mildew' : roll < 0.67 ? 'blight' : 'pests';
-  }
-  function risk(S, i, p) {
-    const w = S.weather.type, winter = LG.clock(S).season === 3;
-    return RATE * harsh(S) * D.soils[soilOf(i, p)].sick * (p.compost ? 0.65 : 1) * (suits(i, p) ? 0.7 : 1)
-      * (w === 'rain' || w === 'storm' ? 1.8 : 1) * (p.health < 50 ? 1.6 : 1) * (winter ? 0.4 : 1);
-  }
-  function fall(S, i, p, kind) {
-    p.sick = kind; bump(S);
-    LG.emit(S, 'toast', 'A ' + D.crops[p.crop].n.toLowerCase() + ' plant has ' + D.diseases[kind].n.toLowerCase() + ' ' + D.diseases[kind].e);
-  }
-  /* nothing starts, spreads or does damage while you are away */
-  function disease(S, i, p, m) {
-    if (S.offline || !p.crop || p.dead) return;
-    if (!p.sick) { if (!p.immune && p.growth > 30 && LG.rand(S) < risk(S, i, p) * m) fall(S, i, p, kindFor(S, i, p)); return; }
-    p.health = c(p.health - m * 0.035 * D.difficulty[S.difficulty].harm);
-    if (S.difficulty === 'relaxed') p.health = Math.max(p.health, 10);
-    if (p.health <= 0) { const n = D.diseases[p.sick].n.toLowerCase(); p.dead = true; p.sick = ''; bump(S); LG.emit(S, 'toast', 'A ' + D.crops[p.crop].n.toLowerCase() + ' plant was lost to ' + n + ' 🥀'); return; }
-    for (const [k, q] of neighbours(S, i)) if (q.crop && !q.dead && !q.sick && !q.immune && LG.rand(S) < SPREAD * harsh(S) * D.soils[soilOf(k, q)].sick * m) fall(S, k, q, p.sick);
-  }
-
-  const plotSpot = (S, w, i) => { const p = D.plotPos(i); return { x: p.x, z: p.z + 0.95, face: Math.PI }; };
-  Object.assign(defs, {
-    treat: { label: 'Treating a sick plant', anim: 'garden', dur: 10, spot: plotSpot,
-      check: (S, w, i) => { const p = LG.plotAt(S, i); return !p || !p.crop || p.dead || !p.sick ? 'That plant is not sick' : !E.has(S, 'supplies', 'remedy') ? 'Buy plant remedy at the seed shop' : null; },
-      done: (S, w, i) => { const p = LG.plotAt(S, i); if (!p || !p.crop || p.dead || !p.sick || !E.take(S, 'supplies', 'remedy')) return; p.sick = ''; p.immune = 1440; bump(S); gain(S.chars[w], { energy: -2, creativity: 3 }); LG.emit(S, 'toast', NAME[w] + ' treated the plant 🧴'); } },
-    amend: { label: 'Preparing the soil', anim: 'garden', dur: 20, spot: plotSpot,
-      check: (S, w, i, k) => { const p = LG.plotAt(S, i); if (!p) return 'No such plot'; if (p.crop) return 'Empty the plot first';
-        if (k === 'compost') return p.compost >= 3 ? 'This soil is already rich' : !E.has(S, 'supplies', 'compost') ? 'Buy or craft compost' : null;
-        if (!own(D.soils, k)) return 'Unknown soil'; if (soilOf(i, p) === k) return 'It is already ' + D.soils[k].n.toLowerCase(); return affords(S, D.soils[k].cost) ? null : 'You need ' + missing(S, D.soils[k].cost); },
-      done: (S, w, i, k) => { if (defs.amend.check(S, w, i, k)) return; const p = LG.plotAt(S, i);
-        if (k === 'compost') { E.take(S, 'supplies', 'compost'); p.compost = 3; } else { pay(S, D.soils[k].cost); p.soil = k; }
-        bump(S); gain(S.chars[w], { energy: -5, hygiene: -4, creativity: 3 }); LG.emit(S, 'toast', k === 'compost' ? 'Compost dug in 🍂' : 'The plot is now ' + D.soils[k].n.toLowerCase()); } }
-  });
-
-  /* ---------- bridges ---------- */
-  const bridgeSpot = i => ({ x: D.bridges[i].x, z: D.river.z1 + 0.85, face: Math.PI });
-  defs.bridge = { label: 'Building a bridge', anim: 'build', dur: 90, spot: (S, w, i) => D.bridges[i] ? bridgeSpot(i) : null,
-    check: (S, w, i) => !D.bridges[i] ? 'No bridge site there' : S.bridges[i] ? 'The bridge is already built' : !affords(S, D.BRIDGE_COST) ? 'You need ' + missing(S, D.BRIDGE_COST) : S.chars[w].energy < 20 ? 'Too tired to build' : null,
-    done: (S, w, i) => { if (!D.bridges[i] || S.bridges[i] || !affords(S, D.BRIDGE_COST)) return; pay(S, D.BRIDGE_COST); S.bridges[i] = true; bump(S); LG.homestead.sync(S);
-      gain(S.chars[w], { energy: -14, hygiene: -8, creativity: 12 }); R.remember(S, 'We built the ' + D.bridges[i].n.toLowerCase()); LG.emit(S, 'toast', D.bridges[i].n + ' is finished. The north meadow is open 🌉'); } };
-
-  /* ---------- staircases and upper floors ---------- */
-  const at = (S, slot, i, j, lv, e) => S.build.find(b => b.i === i && b.j === j && b.lv === lv && LG.homestead.slotOf(b.p) === slot && (slot !== 'edge' || b.e === e));
-  const stairsAt = (S, i, j, lv) => S.build.some(b => b.p === 'stairs' && b.i === i && b.j === j && b.lv === lv);
-  /* can someone stand in this square of this storey? */
-  const floored = (S, i, j, lv) => lv === 0 || !!at(S, 'ground', i, j, lv) || stairsAt(S, i, j, lv - 1);
-  const solidSide = (S, i, j, lv, side) => { const q = LG.homestead.edgeOf(i, j, side), b = at(S, 'edge', q.i, q.j, lv, q.e); return !!b && !!D.pieces[b.p].solid; };
-  /* where to stand next to something that fills the middle of a square: south if open, otherwise another open side */
-  function beside(S, b) {
-    const x = G.x0 + b.i * 2, z = G.z0 + b.j * 2, y = b.lv * G.storey;
-    /* offsets sit just clear of the thing itself on the walking grid */
-    const sides = [[2, 0, 1, 1.85, Math.PI], [3, -1, 0.15, 1, Math.PI / 2], [1, 1, 1.85, 1, -Math.PI / 2], [0, 0, 1, 0.15, 0]];
-    const dirs = { 2: [0, 1], 3: [-1, 0], 1: [1, 0], 0: [0, -1] };
-    const free = sides.find(([s]) => !solidSide(S, b.i, b.j, b.lv, s) && floored(S, b.i + dirs[s][0], b.j + dirs[s][1], b.lv)) || sides.find(([s]) => !solidSide(S, b.i, b.j, b.lv, s)) || sides[0];
-    return { x: x + free[2], z: z + free[3], y, face: free[0] === 2 ? 0 : free[4] };
-  }
-  /* the walking line of one staircase */
-  function flight(S, b) {
-    const x = G.x0 + b.i * 2, z = G.z0 + b.j * 2, f = beside(S, b);
-    return { id: b.id, lv: b.lv, foot: { x: f.x, z: f.z }, base: { x: x + 1, z: z + 1.72 }, top: { x: x + 1, z: z + 0.42 } };
-  }
-  const objectBox = b => { const x = G.x0 + b.i * 2, z = G.z0 + b.j * 2, k = D.pieces[b.p] && D.pieces[b.p].store ? 0.25 : 0.55; return [x + k, z + k, x + 2 - k, z + 2 - k]; };
-  const wallBox = b => { const x = G.x0 + b.i * 2, z = G.z0 + b.j * 2; return b.e === 'n' ? [x - 0.1, z - 0.15, x + 2.1, z + 0.15] : [x - 0.15, z - 0.1, x + 0.15, z + 2.1]; };
-  /* everything pathfinding needs beyond the ground-level boxes */
-  function navParts(S) {
-    const open = D.bridges.map((b, i) => S.bridges[i] ? [b.x - 0.85, D.river.z0 - 0.6, b.x + 0.85, D.river.z1 + 0.6] : null).filter(Boolean);
-    const upper = [], stairs = [];
-    for (let lv = 1; lv < G.levels; lv++) {
-      const floors = [], solids = [];
-      for (const b of S.build) {
-        const slot = LG.homestead.slotOf(b.p), x = G.x0 + b.i * 2, z = G.z0 + b.j * 2;
-        if (b.lv === lv - 1 && b.p === 'stairs') floors.push([x, z, x + 2, z + 2]);
-        if (b.lv !== lv) continue;
-        if (slot === 'ground') floors.push([x, z, x + 2, z + 2]);
-        else if (slot === 'edge' && D.pieces[b.p].solid) solids.push(wallBox(b));
-        else if (slot === 'object') solids.push(objectBox(b));
-      }
-      upper.push({ floors, solids });
-    }
-    for (const b of S.build) if (b.p === 'stairs' && b.lv < G.levels - 1) stairs.push(flight(S, b));
-    return { open, upper, stairs };
-  }
-  const squareOf = p => ({ i: Math.floor((p.x - G.x0) / 2), j: Math.floor((p.z - G.z0) / 2), lv: LG.nav.level(p.y) });
-  /* extra building rules for staircases and storage buildings */
-  function spotRule(S, p, i, j, lv) {
-    const slot = LG.homestead.slotOf(p);
-    if (D.pieces[p] && D.pieces[p].store && lv > 0) return 'Storage buildings stand on the ground';
-    if (p === 'stairs') { if (lv >= G.levels - 1) return 'There is no storey above this one'; if (at(S, 'object', i, j, lv + 1)) return 'Something stands where the stairs would come out'; }
-    if (slot === 'object' && lv > 0 && stairsAt(S, i, j, lv - 1)) return 'That is the top of the stairs';
-    return null;
-  }
-  function keepRule(S, b) {
-    const up = Object.values(S.chars).filter(p => p.alive && (p.y || 0) > 0.05);
-    if (b.p === 'stairs' && up.length) return 'Someone is upstairs';
-    if (up.some(p => { const q = squareOf(p); return q.lv === b.lv && q.i === b.i && q.j === b.j && LG.homestead.slotOf(b.p) === 'ground'; })) return 'Someone is standing on that';
-    const store = D.pieces[b.p] && D.pieces[b.p].store || (b.p === 'cabinet' ? { materials: 40, general: 40 } : null);
-    if (store) { const full = Object.keys(store).find(bag => E.total(S, bag) > E.cap(S, bag) - E.bonus(b, bag)); if (full) return 'It is still holding things: use or sell some ' + (full === 'general' ? 'general items' : full) + ' first'; }
-    return null;
-  }
-  /* nobody is ever left floating or standing in the stream */
-  function settle(S) {
-    for (const p of Object.values(S.chars)) {
-      const walking = p.act && p.act.stage === 'walk' && p.act.path.length;
-      if (!walking && p.y) {
-        const q = squareOf(p); p.y = q.lv * G.storey;
-        if (q.lv && !floored(S, q.i, q.j, q.lv)) { p.y = 0; p.act = null; }
-      }
-      if (!walking && LG.nav.blocked(p.x, p.z, p.y)) { // called away halfway up a staircase: step back to its foot
-        const q = squareOf(p), st = S.build.find(b => b.p === 'stairs' && b.i === q.i && b.j === q.j && b.lv === q.lv);
-        if (st) { const f = flight(S, st).foot; p.x = f.x; p.z = f.z; p.y = q.lv * G.storey; }
-      }
-      if (!p.y && p.z > D.river.z0 - 0.2 && p.z < D.river.z1 + 0.2 && !D.bridges.some((b, i) => S.bridges[i] && Math.abs(p.x - b.x) < 0.95)) { p.z = D.river.z1 + 0.7; p.act = null; }
-    }
-  }
-  /* where "go upstairs" and "go downstairs" lead from a given staircase */
-  const climbTarget = (S, b, up) => { const f = flight(S, b); return up ? { x: f.top.x, z: f.top.z, y: (b.lv + 1) * G.storey } : { x: f.foot.x, z: f.foot.z, y: b.lv * G.storey }; };
-  /* the way back to the ground from wherever you are upstairs */
-  function groundTarget(S, who) {
-    const p = S.chars[who], list = S.build.filter(b => b.p === 'stairs' && b.lv === 0).sort((a, b) => LG.dist(p, flight(S, a).foot) - LG.dist(p, flight(S, b).foot));
-    return list.length ? climbTarget(S, list[0], false) : null;
-  }
-
-  /* ---------- redecorating the first house ---------- */
-  function paint(S, what, id, n) {
-    if (!own(D.paints, what) || !Number.isInteger(n) || !D.paints[what][n]) return no('Unknown colour');
-    const h = S.house, cost = D.PAINT_COST[what];
-    let target, key, name;
-    if (what === 'wall') { target = h; key = 'wall'; name = 'The walls'; }
-    else if (what === 'floor') { if (!Number.isInteger(id) || !D.rooms[id]) return no('Unknown room'); target = h.floors; key = id; name = 'The ' + D.rooms[id].n.toLowerCase() + ' floor'; }
-    else { if (!D.tintable.includes(id)) return no('That cannot be recoloured'); target = h.tint; key = id; name = 'The ' + D.furniture.find(f => f.id === id).n.toLowerCase(); }
-    if (target[key] === n) return no('It is already that colour');
-    if (S.coins < cost) return no('Not enough coins');
-    S.coins -= cost; target[key] = n; bump(S);
-    for (const p of Object.values(S.chars)) if (p.alive) gain(p, { happiness: 2, creativity: 4 });
-    return ok(name + ': ' + D.paints[what][n][0].toLowerCase());
-  }
-  /* k: a piece of owned furniture, or '' to put the current one away */
-  function decorate(S, slot, k) {
-    if (!Number.isInteger(slot) || !D.decorSpots[slot]) return no('No such place');
-    const old = S.house.decor[slot];
-    if (k === '') { if (!old) return no('Nothing is there'); if (!E.room(S, 'furniture')) return no('Furniture storage is full'); E.add(S, 'furniture', old); S.house.decor[slot] = ''; bump(S); return ok('Put away'); }
-    if (!D.decorKinds.includes(k)) return no('That does not fit indoors here');
-    if (old === k) return no('It is already there');
-    if (!E.take(S, 'furniture', k)) return no('Buy or craft one first');
-    if (old) E.add(S, 'furniture', old);
-    S.house.decor[slot] = k; bump(S); return ok(D.furn[k].n + ' placed');
-  }
-
-  /* ---------- animals growing up ---------- */
-  const petStage = p => p.age >= D.petGrow.adult ? 2 : p.age >= D.petGrow.baby ? 1 : 0;
-  const stageName = p => D.petStages[p.type][petStage(p)];
-  const petSize = p => 0.52 + 0.48 * Math.min(1, p.age / D.petGrow.adult);
-  /* well kept animals grow at full speed, neglected ones slowly */
-  function grow(S, p, m) {
-    if (p.age >= D.petGrow.adult) return;
-    const was = petStage(p), well = p.hunger > 35 && p.thirst > 35 && p.health > 50;
-    p.age = Math.min(D.petGrow.adult, p.age + m * (well ? 1 : 0.35) * (S.offline ? 0.5 : 1));
-    if (petStage(p) !== was) { bump(S); LG.emit(S, 'toast', p.name + ' has grown into a ' + stageName(p).toLowerCase() + (petStage(p) === 2 && D.pets[p.type].eggs ? ' and can lay eggs 🥚' : ' ' + D.pets[p.type].e)); if (petStage(p) === 2) R.remember(S, p.name + ' is all grown up'); }
-  }
-
-  /* the AI partner only prepares soil that is cheap to prepare; bridges stay a decision for the player */
-  function aiOptions(S, who, add) {
-    const hour = LG.clock(S).hour; if (hour >= 22 || hour < 6 || S.chars[who].energy < 25) return;
-    if (E.has(S, 'supplies', 'compost')) { const i = S.plots.findIndex(p => !p.crop && !p.compost); if (i >= 0) add(28, 'This soil could use compost', 'amend', i, 'compost'); }
-  }
-
-  LG.estate = { soilOf, suits, growth, risk, disease, bridgeSpot, floored, beside, flight, objectBox, navParts, spotRule, keepRule, settle, climbTarget, groundTarget, paint, decorate, petStage, stageName, petSize, grow, aiOptions };
 })(globalThis.LG = globalThis.LG || {});
 </script>
 <script>
@@ -1746,7 +1421,6 @@ body.building #hud{display:none}
         if (!q.crop) return;
         const near = -LG.dist(p, D.plotPos(i)) * 0.15;
         if (q.dead) add(24 + near, 'That plant didn’t make it', 'clear', i);
-        else if (q.sick && E.has(S, 'supplies', 'remedy')) add(52 + near, 'The ' + D.crops[q.crop].n.toLowerCase() + ' looks ill', 'treat', i);
         else if (q.growth >= D.crops[q.crop].grow) add(44 + near, 'The ' + D.crops[q.crop].n.toLowerCase() + ' is ready', 'harvest', i);
         else if (q.water < 40 && !wet) add(38 + (40 - q.water) * 0.8 + near, 'The ' + D.crops[q.crop].n.toLowerCase() + ' is thirsty', 'water', i);
       });
@@ -1773,7 +1447,6 @@ body.building #hud{display:none}
       if (c.hour >= 17 && c.hour < 20 && S.food.meal < 2 && A.ingredients(S).length === 2) add(30, 'Time to make dinner', 'cook');
     }
     LG.homestead.aiOptions(S, who, add);
-    LG.estate.aiOptions(S, who, add);
     /* the player: approach only when they are free */
     const h = S.chars[A.other(who)], them = A.NAME[A.other(who)];
     if (h.alive && !h.act && !night) {
@@ -1826,7 +1499,6 @@ body.building #hud{display:none}
     const p = S.chars[who];
     if (p.hunger < 30 && !A.bestFood(S, who) && E.buy(S, 'good', 'bread').ok) { p.thought = 'I bought some bread'; LG.emit(S, 'toast', A.NAME[who] + ' bought bread 🍞'); }
     if (E.room(S, 'food') < 6) { const r = E.sellExtras(S, 8); if (r.ok) LG.emit(S, 'toast', A.NAME[who] + ': ' + r.msg.toLowerCase()); }
-    if (!E.has(S, 'supplies', 'remedy') && S.coins >= 40 && LG.allPlots(S).some(([, q]) => q.sick) && LG.homestead.command(S, who, { op: 'shop', kind: 'supplies', k: 'remedy', n: 1 }).ok) LG.emit(S, 'toast', A.NAME[who] + ' bought plant remedy 🧴');
     if (!E.total(S, 'seeds') && S.coins >= 40 && S.plots.some(q => !q.crop)) { for (let i = 0; i < 4; i++) E.buy(S, 'seed', 'carrot'); LG.emit(S, 'toast', A.NAME[who] + ' bought carrot seeds 🥕'); }
     if (S.pets.length && S.yard.feed < 2 && !E.has(S, 'supplies', 'petfood') && !E.has(S, 'food', 'carrot') && S.coins >= 40) E.buy(S, 'good', 'petfood');
   }
@@ -1932,20 +1604,17 @@ body.building #hud{display:none}
 
   function plots(S, m) {
     const se = D.seasons[LG.clock(S).season], w = D.weather[S.weather.type], d = D.difficulty[S.difficulty], off = S.offline;
-    const Es = LG.estate;
-    LG.allPlots(S).forEach(([i, p]) => {
-      if (p.immune > 0) p.immune = Math.max(0, p.immune - m);
+    LG.allPlots(S).forEach(([, p]) => {
       if (!p.crop || p.dead) return;
-      p.water = c(p.water + (w.rain * m) - (m * 0.12 * w.dry * se.dry * D.soils[Es.soilOf(i, p)].drain * (off ? 0.5 : 1)));
+      p.water = c(p.water + (w.rain * m) - (m * 0.12 * w.dry * se.dry * (off ? 0.5 : 1)));
       if (p.water > 8) {
-        p.growth = Math.min(D.crops[p.crop].grow, p.growth + m * se.grow * Es.growth(i, p) * (p.fert ? 1.5 : 1) * (p.water > 35 ? 1 : 0.6) * (p.health / 100 * 0.5 + 0.5));
-        if (!p.sick) p.health = c(p.health + m * 0.06);
+        p.growth = Math.min(D.crops[p.crop].grow, p.growth + m * se.grow * (p.fert ? 1.5 : 1) * (p.water > 35 ? 1 : 0.6) * (p.health / 100 * 0.5 + 0.5));
+        p.health = c(p.health + m * 0.06);
       } else {
         p.health = c(p.health - m * 0.11 * d.harm);
         if (off || S.difficulty === 'relaxed') p.health = Math.max(p.health, 10);
-        if (p.health <= 0) { p.dead = true; p.sick = ''; LG.emit(S, 'toast', 'A ' + D.crops[p.crop].n.toLowerCase() + ' plant died of thirst 🥀'); }
+        if (p.health <= 0) { p.dead = true; LG.emit(S, 'toast', 'A ' + D.crops[p.crop].n.toLowerCase() + ' plant died of thirst 🥀'); }
       }
-      if (!p.dead) Es.disease(S, i, p, m);
     });
   }
 
@@ -1966,8 +1635,7 @@ body.building #hud{display:none}
       if (!d.deaths) p.health = Math.max(p.health, d.healthFloor);
       if (p.health <= 0) { S.pets.splice(i, 1); LG.emit(S, 'toast', p.name + (S.difficulty === 'survival' ? ' died of neglect.' : ' was too neglected and was taken in by a rescue.')); R.change(S, { harmony: -8, trust: -6 }); R.log(S, 'Lost ' + p.name + ' to neglect'); continue; }
 
-      LG.estate.grow(S, p, m);
-      if (D.pets[p.type].eggs && LG.estate.petStage(p) === 2 && !p.hasEgg && p.hunger > 40 && p.thirst > 30 && p.health > 60) { p.egg += m; if (p.egg >= 900) { p.egg = 0; p.hasEgg = true; } }
+      if (D.pets[p.type].eggs && !p.hasEgg && p.hunger > 40 && p.thirst > 30 && p.health > 60) { p.egg += m; if (p.egg >= 900) { p.egg = 0; p.hasEgg = true; } }
       if (p.happiness > 65 && p.affection > 45) { p.found += m; if (p.found >= 720) { p.found = 0; S.coins += 3; LG.emit(S, 'toast', p.name + ' found 🪙3 for you!'); } }
 
       /* behaviour */
@@ -2185,9 +1853,7 @@ body.building #hud{display:none}
     const r = o.root, b = o.body;
     if (o.px === null || Math.hypot(at.x - o.px, at.z - o.pz) > 4) { o.px = at.x; o.pz = at.z; }
     const k = 1 - Math.pow(pose ? 1e-9 : 0.0001, dt); o.px += (at.x - o.px) * k; o.pz += (at.z - o.pz) * k;
-    const high = pose && pose.y !== undefined ? pose.y : p.y || 0; // the storey, or part-way up a staircase
-    o.py = o.py === undefined || Math.abs(high - o.py) > 1.2 ? high : o.py + (high - o.py) * Math.min(1, dt * 14);
-    r.position.set(o.px, o.py, o.pz);
+    r.position.set(o.px, 0, o.pz);
     let turn = (anim === 'flinch' ? Math.atan2(q.x - at.x, q.z - at.z) : at.rot) - r.rotation.y; turn = Math.atan2(Math.sin(turn), Math.cos(turn)); r.rotation.y += turn * Math.min(1, dt * 10);
     /* reset pose */
     b.position.set(0, 0, 0); b.rotation.set(0, 0, 0); o.head.rotation.set(0, 0, 0);
@@ -2222,16 +1888,13 @@ body.building #hud{display:none}
       b.position.y = s(t * 2) * 0.008; o.head.rotation.y = s(t * 0.6 + (o.who === 'l' ? 2 : 0)) * 0.35; o.head.rotation.x = p.happiness < 30 || p.depressed ? 0.3 : 0;
     } else if (anim === 'sit' || anim === 'bathe') {
       b.position.y = anim === 'bathe' ? -0.25 : -0.12; o.legs.forEach(x => x.rotation.x = -1.45); o.arms.forEach(x => x.rotation.x = -0.5); o.head.rotation.z = s(t) * 0.06;
-      if (anim === 'bathe' && a && a.type === 'bathe') { r.position.set(D.spots.bath.x, 0.1, -13.1); r.rotation.y = 0; o.arms[1].rotation.x = -2 + s(t * 6) * 0.3; }
+      if (anim === 'bathe') { r.position.set(D.spots.bath.x, 0.1, -13.1); r.rotation.y = 0; o.arms[1].rotation.x = -2 + s(t * 6) * 0.3; }
       const doingNow = a && a.type === 'engaged' ? S.chars[LG.actions.other(o.who)].act : a;
       if (doingNow && doingNow.type === 'date') b.position.y = -0.47;
       if (a && a.type === 'relax') r.position.x = -10.72;
     } else if (anim === 'sleep') {
       const lie = a && a.type === 'sleep' ? D.spots.bed.lie[o.who] : null;
-      const own = a && a.type === 'bunk' && a.stage === 'do' ? S.build.find(q => q.id === a.target) : null; // in a bed you placed yourself
-      if (lie) r.position.set(lie.x, 0.62, lie.z + 0.75);
-      else if (own) r.position.set(D.grid.x0 + own.i * 2 + 1, own.lv * D.grid.storey + 0.62, D.grid.z0 + own.j * 2 + 1.75);
-      else r.position.y += 0.22;
+      if (lie) r.position.set(lie.x, 0.62, lie.z + 0.75); else r.position.y = 0.22;
       r.rotation.y = 0; b.rotation.x = -Math.PI / 2; b.position.z = s(t * 1.6) * 0.01;
     } else if (anim === 'eat') {
       o.props.food.visible = true; o.arms[1].rotation.x = -1.7 + s(t * 5) * 0.45; o.arms[1].rotation.z = -0.25; o.head.rotation.x = 0.12;
@@ -2297,57 +1960,31 @@ body.building #hud{display:none}
 (function (LG) {
   'use strict';
   function create(sc, kit) {
-    const D = LG.data, C = LG.chars3d, H = () => LG.homestead, { M, sph, cyl, box, cone, part, group } = C, { label, flat, bake } = kit, G = D.grid, V = D.river;
+    const D = LG.data, C = LG.chars3d, H = () => LG.homestead, { M, sph, cyl, box, cone, part, group } = C, { label, flat, bake } = kit, G = D.grid;
     const empty = g => { while (g.children.length) g.remove(g.children[0]); };
     const tagged = (g, data) => { g.userData = data; return g; };
     const solid = (g, geo, color, x, y, z) => part(g, geo, color, x, y, z);
 
     /* ground markings and signs */
-    const signs = [label('North meadow', 0, 3, -33), label('Forest', -31, 3, -19), label('Orchard', 30, 2.6, -21), label('Flower garden', 29, 2, 8), label('Building land', 0, 2, 16.8)];
+    const signs = [label('Forest', -31, 3, -25), label('Orchard', 30, 2.6, -21), label('Flower garden', 29, 2, 8), label('Building land', 0, 2, 16.8)];
     flat(-19.7, 1, 10.6, 1.2, 0xe9d9b0, 0.012); flat(18.9, 1, 23.4, 1.2, 0xe9d9b0, 0.012); flat(30, -1, 1.2, 5, 0xe9d9b0, 0.013); flat(0, 16.6, 40, 1.2, 0xe9d9b0, 0.014);
 
     /* forest scenery: merged afterwards because it never moves */
     const woods = group(sc), dark = new THREE.MeshLambertMaterial({ color: 0x2f7350 }), light = new THREE.MeshLambertMaterial({ color: 0x5a9e55 });
     const clearOf = (x, z) => !D.nodes.some(n => Math.hypot(x - n.x, z - n.z) < 2.6 || Math.hypot(x - n.sx, z - n.sz) < 1.8);
     for (let i = 0; i < 90; i++) {
-      const x = -38.5 + (i * 7.77) % 15, z = -26 + (i * 5.31) % 52; if (!clearOf(x, z) || x > -23.5 || Math.abs(z - 1) < 1.8 || z < V.z1 + 1.2) continue;
+      const x = -38.5 + (i * 7.77) % 15, z = -26 + (i * 5.31) % 52; if (!clearOf(x, z) || x > -23.5 || Math.abs(z - 1) < 1.8) continue;
       const g = group(woods, x, 0, z); g.scale.setScalar(0.65 + (i % 4) * 0.14); part(g, cyl(0.16, 0.24, 1.2, 7), 0x6f4a2e, 0, 0.6, 0);
       if (i % 3) { part(g, cone(0.85, 1.3, 8), dark, 0, 1.7, 0); part(g, cone(0.6, 1, 8), dark, 0, 2.45, 0); } else part(g, sph(0.8, 10, 8), light, 0, 1.8, 0);
     }
     for (let i = 0; i < 46; i++) { const a = i / 46 * Math.PI * 2; part(woods, sph(1.2 + (i % 3) * 0.7, 8, 6), i % 2 ? light : dark, Math.cos(a) * 52, 0.4, Math.sin(a) * 47 + 3); }
     bake(woods);
 
-    /* the stream, the meadow beyond it, and the two bridge sites */
-    const width = D.bounds.x1 - D.bounds.x0 + 8, midZ = (V.z0 + V.z1) / 2;
-    flat(0, midZ, width, V.z1 - V.z0 + 0.7, 0xd9c690, 0.014);
-    const streamM = new THREE.MeshLambertMaterial({ color: 0x4fb4d8 });
-    flat(0, midZ, width, V.z1 - V.z0, streamM, 0.03);
-    const ripples = Array.from({ length: 16 }, (_, i) => flat(-38 + i * 5, midZ - 0.7 + (i % 3) * 0.7, 0.9, 0.08, 0xbfeaf6, 0.045));
-    const meadow = group(sc);
-    for (let i = 0; i < 150; i++) {
-      const x = -38 + (i * 11.37) % 76, z = -35.4 + (i * 4.71) % 10.8; if (!clearOf(x, z) || D.bridges.some(b => Math.abs(x - b.x) < 1.6 && z > -27)) continue;
-      if (i % 4 === 0) { part(meadow, cyl(0.012, 0.012, 0.22, 4), 0x69b866, x, 0.11, z); part(meadow, sph(0.09, 6, 5), [0xff8fb1, 0xffd666, 0xffffff, 0xb69cff][i % 3], x, 0.25, z); }
-      else part(meadow, cone(0.09, 0.28 + (i % 3) * 0.08, 4), 0x69b866, x, 0.14, z);
-    }
-    bake(meadow);
-    const bridgeObjs = D.bridges.map((b, i) => {
-      const g = tagged(group(sc, b.x, 0, midZ), { kind: 'bridge', i }), len = V.z1 - V.z0 + 1.1, deck = group(g), site = group(g);
-      for (let k = 0; k < 11; k++) part(deck, box(1.9, 0.09, len / 11 - 0.03), k % 2 ? 0xc9955f : 0xb9824f, 0, 0.09, -len / 2 + (k + 0.5) * len / 11);
-      [-0.9, 0.9].forEach(x => { part(deck, box(0.08, 0.08, len), 0x8a5632, x, 0.65, 0); [-1, -0.33, 0.33, 1].forEach(q => part(deck, box(0.11, 0.62, 0.11), 0x8a5632, x, 0.36, q * (len / 2 - 0.1))); });
-      [-0.85, 0.85].forEach(x => { part(site, box(0.12, 0.7, 0.12), 0x8a5632, x, 0.35, len / 2 + 0.15); part(site, sph(0.1, 8, 6), 0xffd666, x, 0.75, len / 2 + 0.15); });
-      part(site, box(1.7, 0.1, 0.1), 0xd9a96a, 0, 0.55, len / 2 + 0.15); part(site, box(1.2, 0.28, 0.7), 0xc9955f, 0.1, 0.18, len / 2 + 0.9);
-      flat(b.x, -19.6, 1.2, 2.6, 0xe9d9b0, 0.015); flat(b.x, -25.6, 1.2, 2.8, 0xe9d9b0, 0.015);
-      return { g, deck, site };
-    });
-
     const nodeObjs = D.nodes.map((n, i) => {
       const g = tagged(group(sc, n.x, 0, n.z), { kind: 'node', i }), full = group(g), spent = group(g);
       if (n.type === 'wood') { part(full, cyl(0.26, 0.34, 1.6, 9), 0x8a5632, 0, 0.8, 0); part(full, sph(0.95, 12, 10), 0x4c9a4a, 0, 2.1, 0); part(full, sph(0.6, 10, 8), 0x5cae55, 0.55, 1.75, 0.2); part(full, box(0.3, 0.12, 0.05), 0xf2d29b, 0, 0.85, 0.33); part(spent, cyl(0.3, 0.36, 0.32, 10), 0x8a5632, 0, 0.16, 0); part(spent, cyl(0.28, 0.28, 0.02, 10), 0xd9b27c, 0, 0.33, 0); }
       else if (n.type === 'stone') { [[0, 0.35, 0, 0.55], [0.42, 0.2, 0.2, 0.32], [-0.4, 0.18, -0.15, 0.3]].forEach(([x, y, z, r]) => part(full, sph(r, 7, 5), 0x9aa0a8, x, y, z).scale.y = 0.75); part(full, sph(0.09, 6, 5), 0xb86a45, 0.15, 0.62, 0.3); part(spent, sph(0.22, 6, 4), 0x80868e, 0, 0.08, 0).scale.y = 0.45; }
       else if (n.type === 'mushroom') { [[0, 0, 1], [0.35, 0.2, 0.7], [-0.3, 0.15, 0.8], [0.1, -0.32, 0.6]].forEach(([x, z, s]) => { part(full, cyl(0.05 * s, 0.07 * s, 0.24 * s, 7), 0xfff0dc, x, 0.12 * s, z); part(full, sph(0.17 * s, 10, 6), 0xd9483b, x, 0.26 * s, z).scale.y = 0.6; part(spent, cyl(0.05 * s, 0.06 * s, 0.05, 6), 0xd9c7a8, x, 0.03, z); }); }
-      else if (n.type === 'ore') { [[0, 0.4, 0, 0.62], [0.45, 0.24, 0.2, 0.36]].forEach(([x, y, z, r]) => part(full, sph(r, 7, 5), 0x555a66, x, y, z)); [[0.1, 0.75, 0.38], [-0.3, 0.45, 0.45], [0.5, 0.4, 0.45]].forEach(([x, y, z]) => part(full, sph(0.11, 6, 5), 0xd9863f, x, y, z)); part(spent, sph(0.28, 6, 4), 0x555a66, 0, 0.1, 0); }
-      else if (n.type === 'oldwood') { part(full, cyl(0.38, 0.52, 2.2, 10), 0x6f4a2e, 0, 1.1, 0); [[0, 2.9, 0, 1.25], [0.8, 2.4, 0.25, 0.75], [-0.75, 2.5, -0.2, 0.8], [0, 3.8, 0, 0.7]].forEach(([x, y, z, r]) => part(full, sph(r, 12, 10), 0x357a45, x, y, z)); part(spent, cyl(0.46, 0.54, 0.4, 12), 0x6f4a2e, 0, 0.2, 0); part(spent, cyl(0.4, 0.4, 0.03, 12), 0xf2d29b, 0, 0.42, 0); }
-      else if (n.type === 'bloom') { for (let k = 0; k < 12; k++) { const a = k * 2.4, r = 0.15 + (k % 4) * 0.17, x = Math.cos(a) * r, z = Math.sin(a) * r; part(full, cyl(0.015, 0.015, 0.34, 4), 0x4fa35a, x, 0.17, z); part(full, sph(0.1, 8, 6), [0xe0305a, 0xff7fb0, 0x9b7bd8, 0xffffff, 0xffa04a][k % 5], x, 0.38, z); part(spent, cyl(0.015, 0.015, 0.1, 4), 0x4fa35a, x, 0.05, z); } }
       else { part(full, sph(0.7, 12, 7), 0xefd58f, 0, 0, 0).scale.y = 0.4; part(full, box(0.07, 0.6, 0.07), 0x8a5632, 0.25, 0.5, 0); part(spent, sph(0.7, 12, 6), 0xd9c07d, 0, -0.03, 0).scale.y = 0.15; }
       return { g, full, spent };
     });
@@ -2375,15 +2012,6 @@ body.building #hud{display:none}
     const roofM = new THREE.MeshLambertMaterial({ color: 0xc8645a }), glassM = new THREE.MeshLambertMaterial({ color: 0x9fd8ee, transparent: true, opacity: 0.65 });
     const lampM = new THREE.MeshLambertMaterial({ color: 0xfff0b0 });
     function furnitureMesh(g, k) {
-      if (k === 'pantry' || k === 'shed' || k === 'barn') {
-        const wall = k === 'pantry' ? 0xf2e3c6 : k === 'shed' ? 0xb9824f : 0xc0503f, top = k === 'pantry' ? 0x6f9469 : k === 'shed' ? 0x6b5b4a : 0x7a3b32, h = k === 'barn' ? 1.25 : 1.05;
-        part(g, box(1.45, h, 1.35), wall, 0, h / 2, 0); const cap = part(g, cone(1.15, 0.62, 4), top, 0, h + 0.3, 0); cap.rotation.y = Math.PI / 4;
-        part(g, box(k === 'barn' ? 0.72 : 0.44, 0.72, 0.05), 0x6f4a2e, 0, 0.37, 0.69);
-        if (k === 'pantry') [-0.46, 0.46].forEach(x => part(g, cyl(0.13, 0.13, 0.28, 10), 0xd9a441, x, 0.15, 0.82));
-        else if (k === 'shed') [0, 0.14].forEach((y, n) => part(g, cyl(0.09, 0.09, 0.5, 8), 0x8a5632, 0.52, 0.1 + y, 0.84 - n * 0.06).rotation.z = Math.PI / 2);
-        else { [-0.5, 0.5].forEach(x => part(g, box(0.07, h, 0.07), 0xfff0dc, x, h / 2, 0.7)); part(g, box(0.34, 0.28, 0.3), 0xe8c66a, 0.58, 0.14, 0.82); }
-        return;
-      }
       const leg = (x, z, h, col) => part(g, cyl(0.05, 0.05, h, 6), col, x, h / 2, z);
       if (k === 'bed') { part(g, box(1.2, 0.28, 1.75), 0x9a6a41, 0, 0.2, 0); part(g, box(1.1, 0.18, 1.65), 0xfff8f0, 0, 0.42, 0); part(g, box(1.12, 0.07, 0.95), 0x7fb3e0, 0, 0.53, 0.34); part(g, box(0.7, 0.12, 0.35), 0xffffff, 0, 0.56, -0.55); part(g, box(1.2, 0.8, 0.12), 0x8a5632, 0, 0.4, -0.86); }
       else if (k === 'crib') { part(g, box(0.9, 0.12, 0.65), 0xfff0dc, 0, 0.32, 0); [-1, 1].forEach(s => { [-0.42, -0.14, 0.14, 0.42].forEach(x => part(g, box(0.05, 0.48, 0.05), 0xd9a96a, x, 0.46, s * 0.33)); part(g, box(0.95, 0.07, 0.07), 0xc9955f, 0, 0.72, s * 0.33); part(g, box(0.08, 0.75, 0.72), 0xc9955f, s * 0.47, 0.38, 0); }); }
@@ -2398,13 +2026,12 @@ body.building #hud{display:none}
       else if (k === 'toybox') { part(g, box(0.85, 0.42, 0.55), 0x6fa8c9, 0, 0.22, 0); part(g, sph(0.15, 10, 8), 0xe8605a, -0.18, 0.52, 0); part(g, box(0.2, 0.2, 0.2), 0xffd666, 0.18, 0.52, 0); }
       else if (k === 'bathtub') { part(g, box(1.5, 0.45, 0.85), 0xffffff, 0, 0.25, 0); part(g, box(1.3, 0.04, 0.66), 0x8fd3ee, 0, 0.49, 0); }
     }
-    const built = group(sc); let shells = [], roofs = [], things = [], builtKey = '';
+    const built = group(sc); let shell = group(built), roofs = group(built), things = [], builtKey = '';
     const release = o => { if (o.geometry && o.geometry.userData && o.geometry.userData.merged) o.geometry.dispose(); o.children.forEach(release); };
     function rebuild(S) {
-      release(built); empty(built); things = [];
-      shells = Array.from({ length: G.levels }, () => group(built)); roofs = Array.from({ length: G.levels }, () => group(built));
+      release(built); empty(built); shell = group(built); roofs = group(built); things = [];
       for (const b of S.build) {
-        const x = G.x0 + b.i * G.cell, z = G.z0 + b.j * G.cell, y = b.lv * G.storey, slot = H().slotOf(b.p), shell = shells[b.lv];
+        const x = G.x0 + b.i * G.cell, z = G.z0 + b.j * G.cell, y = b.lv * G.storey, slot = H().slotOf(b.p);
         if (slot === 'edge') {
           const alongX = b.e === 'n', g = group(shell, alongX ? x + 1 : x, y, alongX ? z : z + 1); if (!alongX) g.rotation.y = Math.PI / 2;
           const col = b.p === 'wall' ? 0xd98d6c : 0xd9a96a;
@@ -2416,22 +2043,19 @@ body.building #hud{display:none}
           const cx = x + 1, cz = z + 1;
           if (b.p === 'path') [[-0.45, -0.45], [0.45, -0.4], [-0.4, 0.45], [0.46, 0.46]].forEach(([a, c]) => part(shell, cyl(0.38, 0.38, 0.05, 9), 0xc9ccd1, cx + a, y + 0.05, cz + c));
           else if (b.p === 'soil') { part(shell, box(1.8, 0.1, 1.8), 0x8a5632, cx, y + 0.06, cz); for (let k = 0; k < 9; k++) { const a = (k % 3 - 1) * 0.55, c = (Math.floor(k / 3) - 1) * 0.55; part(shell, cyl(0.015, 0.015, 0.2, 4), 0x4fa35a, cx + a, y + 0.2, cz + c); part(shell, sph(0.1, 7, 6), [0xff8fb1, 0xffd666, 0xb69cff][(k + b.id) % 3], cx + a, y + 0.33, cz + c); } }
-          else if (b.lv && S.build.some(q => q.p === 'stairs' && q.i === b.i && q.j === b.j && q.lv === b.lv - 1)) [-0.82, 0.82].forEach(a => part(shell, box(0.36, 0.1, 2), 0xd9b27c, cx + a, y + 0.05, cz)); // the stairwell stays open
           else part(shell, box(2, 0.1, 2), b.p === 'floor' ? 0xd9b27c : 0xa9adb3, cx, y + 0.05, cz);
         } else if (slot === 'roof') {
-          const g = group(roofs[b.lv], x + 1, y + 1.58, z + 1); part(g, box(2.16, 0.14, 2.16), roofM, 0, 0, 0); const top = part(g, cone(1.42, 0.7, 4), roofM, 0, 0.4, 0); top.rotation.y = Math.PI / 4;
+          const g = group(roofs, x + 1, y + 1.58, z + 1); part(g, box(2.16, 0.14, 2.16), roofM, 0, 0, 0); const top = part(g, cone(1.42, 0.7, 4), roofM, 0, 0.4, 0); top.rotation.y = Math.PI / 4;
         } else {
-          const g = tagged(group(built, x + 1, y + (b.lv ? 0.1 : 0.04), z + 1), { kind: 'built', id: b.id }); g.userData.lv = b.lv; g.userData.stairs = b.p === 'stairs'; things.push(g);
+          const g = tagged(group(built, x + 1, y + (b.lv ? 0.1 : 0.04), z + 1), { kind: 'built', id: b.id }); things.push(g);
           if (b.p === 'stairs') for (let k = 0; k < 6; k++) part(g, box(1.1, 0.25 * (k + 1), 0.28), 0xc9955f, 0, 0.125 * (k + 1), 0.7 - k * 0.28);
           else furnitureMesh(g, b.p);
         }
       }
-      shells.forEach(g => bake(g)); roofs.forEach(g => bake(g));
+      bake(shell); bake(roofs);
     }
     const ghost = new THREE.MeshLambertMaterial({ color: 0xffd666, transparent: true, opacity: 0.55 }), cursor = part(sc, box(1, 1, 1), ghost, 0, 0, 0); cursor.visible = false; cursor.castShadow = false;
-    let working = 0, shown = D.grid.levels - 1, standing = 0;
     function preview(mode, at) {
-      if (mode) working = mode.level;
       if (!mode || !at) { cursor.visible = false; return; }
       const slot = mode.tool === 'remove' || mode.tool === 'plan' ? null : H().slotOf(mode.piece), y = mode.level * G.storey, x = G.x0 + at.i * 2, z = G.z0 + at.j * 2;
       cursor.visible = true; ghost.color.setHex(mode.tool === 'remove' ? 0xe8402f : 0xffd666);
@@ -2485,36 +2109,15 @@ body.building #hud{display:none}
       const key = S.build.length + ':' + S.build.map(b => b.id + b.p).join();
       if (key !== builtKey) { builtKey = key; rebuild(S); }
       const building = !!view.build; lines.visible = building;
-      if (building && view.build.level !== undefined) working = view.build.level;
-      const square = p => ({ i: Math.floor((p.x - G.x0) / 2), j: Math.floor((p.z - G.z0) / 2), lv: LG.nav.level(p.y) });
-      const covered = p => { const q = square(p); return S.build.some(b => b.i === q.i && b.j === q.j && (b.p === 'roof' && b.lv >= q.lv || b.lv > q.lv && H().slotOf(b.p) === 'ground')); };
-      /* indoors or upstairs, everything above your own storey is lifted away so you can see yourself */
-      const me = S.chars[S.player], mine = square(me), inside = covered(me) || mine.lv > 0, other = S.chars[S.player === 'h' ? 'l' : 'h'];
-      standing = mine.lv;
-      shown = building ? working : inside ? mine.lv : G.levels - 1;
-      const lid = !building && view.roofs !== false && !inside && !covered(other);
-      shells.forEach((g, lv) => g.visible = lv <= shown); roofs.forEach(g => g.visible = lid);
-      things.forEach(g => g.visible = g.userData.lv <= shown);
-      lines.position.y = building ? working * G.storey : 0;
+      const G2 = D.grid, under = ['h', 'l'].some(w => { const p = S.chars[w], i = Math.floor((p.x - G2.x0) / 2), j = Math.floor((p.z - G2.z0) / 2); return S.build.some(b => b.p === 'roof' && b.i === i && b.j === j); });
+      roofs.visible = !building && view.roofs !== false && !under;
       lampM.color.setHex(LG.clock(S).hour >= 18 || LG.clock(S).hour < 7 ? 0xfff6a8 : 0xe9dcc0);
-      bridgeObjs.forEach((o, i) => { o.deck.visible = S.bridges[i]; o.site.visible = !S.bridges[i]; });
-      ripples.forEach((r, i) => r.position.x = ((i * 5 + t * 1.1) % 80) - 40);
-      streamM.color.setHex(LG.clock(S).season === 3 ? 0x8cc8dc : 0x4fb4d8);
-      decorate(S);
       kids(S, t, dt);
       signs.forEach(s => s.visible = view.rad > 13);
     }
-    /* the extra pieces you put inside the first house */
-    const indoor = group(sc); let indoorKey = '';
-    function decorate(S) {
-      const key = S.house.decor.join(); if (key === indoorKey) return; indoorKey = key; empty(indoor);
-      S.house.decor.forEach((k, i) => { if (!k) return; const s = D.decorSpots[i], g = group(indoor, s.x, 0, s.z); g.scale.setScalar(k === 'rug' ? 0.55 : k === 'plant' || k === 'lamp' ? 0.85 : 0.65); furnitureMesh(g, k); });
-    }
-    /* upstairs, only your own storey can be tapped: nothing underneath the floor */
-    const usable = g => g.userData.lv <= shown && (!standing || g.userData.lv === standing || g.userData.stairs && g.userData.lv === standing - 1);
-    const pickables = () => [...bridgeObjs.map(o => o.g), ...nodeObjs.map(o => o.g), ...treeObjs.filter(o => o.g.visible).map(o => o.g), ...Object.values(lockSigns).filter(g => g.visible), ...things.filter(usable), ...[...kidObjs.values()].map(o => o.root)];
-    function reset() { for (const o of kidObjs.values()) sc.remove(o.root); kidObjs.clear(); builtKey = ''; indoorKey = '-'; treeObjs.forEach(o => o.key = ''); }
-    return { update, pickables, preview, reset, kids: kidObjs, shown: () => shown, working: () => working };
+    const pickables = () => [...nodeObjs.map(o => o.g), ...treeObjs.filter(o => o.g.visible).map(o => o.g), ...Object.values(lockSigns).filter(g => g.visible), ...things, ...[...kidObjs.values()].map(o => o.root)];
+    function reset() { for (const o of kidObjs.values()) sc.remove(o.root); kidObjs.clear(); builtKey = ''; treeObjs.forEach(o => o.key = ''); }
+    return { update, pickables, preview, reset, kids: kidObjs };
   }
   LG.world2 = { create };
 })(globalThis.LG = globalThis.LG || {});
@@ -2562,19 +2165,14 @@ body.building #hud{display:none}
       if (g) { g.font = '600 30px Fredoka, system-ui, sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.lineWidth = 6; g.strokeStyle = 'rgba(255,255,255,.9)'; g.strokeText(text, 128, 32); g.fillStyle = '#4a3b5c'; g.fillText(text, 128, 32); }
       const s = new THREE.Sprite(new THREE.SpriteMaterial({ map: new THREE.CanvasTexture(cv), depthTest: false, transparent: true, opacity: 0.85 })); s.position.set(x, y, z); s.scale.set(2.6, 0.65, 1); sc.add(s); return s;
     }
-    /* the house keeps materials of its own so it can be repainted */
-    const own = col => new THREE.MeshLambertMaterial({ color: col });
-    const floorM = D.rooms.map(r => own(r.floor));
-    const roomLabels = D.rooms.map((r, i) => { flat(r.x, r.z, 3.96, 4.96, floorM[i], 0.03); return label(r.n, r.x, 1.75, r.z + 0.4); });
-    const wallM = own(0xfff0dc), trimM = own(0xc97b63);
+    const roomLabels = D.rooms.map(r => { flat(r.x, r.z, 3.96, 4.96, r.floor, 0.03); return label(r.n, r.x, 1.75, r.z + 0.4); });
     D.walls.forEach(([a, b, c, d]) => {
       const w = Math.abs(c - a) + 0.18, dp = Math.abs(d - b) + 0.18;
-      part(scenery, box(w, 1.05, dp), wallM, (a + c) / 2, 0.52, (b + d) / 2); part(scenery, box(w + 0.03, 0.09, dp + 0.03), trimM, (a + c) / 2, 1.09, (b + d) / 2);
+      part(scenery, box(w, 1.05, dp), 0xfff0dc, (a + c) / 2, 0.52, (b + d) / 2); part(scenery, box(w + 0.03, 0.09, dp + 0.03), 0xc97b63, (a + c) / 2, 1.09, (b + d) / 2);
     });
     [[-10, -14], [-6, -14], [-2, -14]].forEach(([x, z]) => { part(sc, box(1.2, 0.55, 0.2), 0x9fd8ee, x, 0.65, z); part(sc, box(0.06, 0.58, 0.23), 0xffffff, x, 0.65, z); });
-    const furn = {}, tints = {};
-    D.furniture.forEach(source => {
-      const main = own(source.col), f = Object.assign({}, source, { col: main }); tints[f.id] = main;
+    const furn = {};
+    D.furniture.forEach(f => {
       const g = group(sc, f.x, 0, f.z); furn[f.id] = g;
       if (f.id === 'bed') { part(g, box(f.w, 0.3, f.d), 0x9a6a41, 0, 0.2, 0); part(g, box(f.w - 0.1, 0.2, f.d - 0.1), 0xfff8f0, 0, 0.43, 0); part(g, box(f.w - 0.08, 0.07, f.d * 0.55), f.col, 0, 0.56, f.d * 0.2); [-0.55, 0.55].forEach(x => part(g, box(0.8, 0.13, 0.4), 0xffffff, x, 0.58, -f.d * 0.33)); part(g, box(f.w, 0.9, 0.14), 0x8a5632, 0, 0.45, -f.d / 2); }
       else if (f.id === 'bath') { part(g, box(f.w, 0.45, f.d), f.col, 0, 0.25, 0); part(g, box(f.w - 0.2, 0.04, f.d - 0.2), 0x8fd3ee, 0, 0.49, 0); part(g, cyl(0.04, 0.04, 0.45), 0x9aa4ae, f.w / 2 - 0.12, 0.65, -0.2); }
@@ -2638,15 +2236,12 @@ body.building #hud{display:none}
     const plotObjs = new Map();
     function plotObj(i) {
       const p = D.plotPos(i), g = group(sc, p.x, 0, p.z);
-      const soilM = new THREE.MeshLambertMaterial({ color: 0x8a5632 }), rimM = new THREE.MeshLambertMaterial({ color: 0xb98d5c });
-      part(g, box(1.55, 0.14, 1.55), rimM, 0, 0.06, 0); const soil = part(g, box(1.38, 0.16, 1.38), soilM, 0, 0.09, 0);
+      const soilM = new THREE.MeshLambertMaterial({ color: 0x8a5632 });
+      part(g, box(1.55, 0.14, 1.55), 0xb98d5c, 0, 0.06, 0); const soil = part(g, box(1.38, 0.16, 1.38), soilM, 0, 0.09, 0);
       [-0.4, 0, 0.4].forEach(x => part(g, box(0.17, 0.05, 1.25), soilM, x, 0.19, 0));
       const plants = group(g, 0, 0.18, 0); const ripe = part(g, sph(0.09, 8, 8), 0xffd666, 0, 1.5, 0);
       g.userData = { kind: 'plot', i };
-      const rich = group(g); for (let k = 0; k < 14; k++) part(rich, box(0.09, 0.03, 0.07), 0x2f1d10, -0.55 + (k * 0.47) % 1.1, 0.19, -0.55 + (k * 0.31) % 1.1);
-      const ill = group(g); const illM = new THREE.MeshLambertMaterial({ color: 0xffffff }); for (let k = 0; k < 13; k++) { const a = k * 2.4; part(ill, sph(0.065, 6, 5), illM, Math.cos(a) * (0.12 + (k % 3) * 0.1), 0.3 + (k % 5) * 0.11, Math.sin(a) * (0.12 + (k % 3) * 0.1)); }
-      const alarm = group(g, 0, 1.3, 0); part(alarm, sph(0.15, 10, 8), 0xe8402f); part(alarm, box(0.04, 0.13, 0.31), 0xffffff, 0, 0.02, 0).scale.z = 0.12;
-      return { g, soil, rimM, rich, ill, illM, alarm, plants, ripe, key: '' };
+      return { g, soil, plants, ripe, key: '' };
     }
     function buildPlant(o, p) {
       while (o.plants.children.length) o.plants.remove(o.plants.children[0]);
@@ -2711,8 +2306,8 @@ body.building #hud{display:none}
     }
 
     /* camera */
-    const V = { th: 0, ph: 0.82, rad: 19, tx: -1, tz: -3, ty: 0, follow: 'h' };
-    function setCam() { const h = 0.5 + V.ty; cam.position.set(V.tx + V.rad * Math.sin(V.ph) * Math.sin(V.th), h + V.rad * Math.cos(V.ph), V.tz + V.rad * Math.sin(V.ph) * Math.cos(V.th)); cam.lookAt(V.tx, h, V.tz); }
+    const V = { th: 0, ph: 0.82, rad: 19, tx: -1, tz: -3, follow: 'h' };
+    function setCam() { cam.position.set(V.tx + V.rad * Math.sin(V.ph) * Math.sin(V.th), 0.5 + V.rad * Math.cos(V.ph), V.tz + V.rad * Math.sin(V.ph) * Math.cos(V.th)); cam.lookAt(V.tx, 0.5, V.tz); }
     function resize() { const w = innerWidth, h = innerHeight; R.setSize(w, h, false); cam.aspect = w / h; cam.fov = w < h ? 60 : 46; cam.updateProjectionMatrix(); }
     function orbit(dx, dy) { V.th -= dx * 0.006; V.ph = LG.clamp(V.ph - dy * 0.005, 0.2, 1.3); }
     const zoom = f => { V.rad = LG.clamp(V.rad * f, 6, 70); };
@@ -2723,14 +2318,10 @@ body.building #hud{display:none}
       v2.set(x / innerWidth * 2 - 1, -(y / innerHeight) * 2 + 1); ray.setFromCamera(v2, cam);
       const list = [...wide.pickables(), people.h.root, people.l.root, ...[...petObjs.values()].map(o => o.root), ...[...plotObjs.values()].filter(o => o.g.visible).map(o => o.g), ...Object.values(furn), trough, bowl, lakeMesh, ...bushObjs.map(o => o.g)];
       const hits = ray.intersectObjects(list, true);
-      /* upstairs, a tap on your own floor means that floor, not whatever lies underneath it */
-      if (level && lastBuild) { const q = planeAt(level * D.grid.storey); if (q && !LG.nav.blocked(q.x, q.z, level * D.grid.storey) && (!hits.length || !(hits[0].distance < cam.position.distanceTo(hit) - 0.05))) return { kind: 'ground', x: q.x, z: q.z, y: level * D.grid.storey }; }
       if (hits.length) { let o = hits[0].object; while (o && !(o.userData && o.userData.kind)) o = o.parent; if (o) return o.userData; }
       return ray.ray.intersectPlane(plane, hit) ? { kind: 'ground', x: hit.x, z: hit.z } : null;
     }
-    function planeAt(h) { plane.constant = -h; const got = ray.ray.intersectPlane(plane, hit) ? { x: hit.x, z: hit.z } : null; plane.constant = 0; return got; }
-    /* while building, a tap lands on the storey being built */
-    function groundAt(x, y) { v2.set(x / innerWidth * 2 - 1, -(y / innerHeight) * 2 + 1); ray.setFromCamera(v2, cam); return planeAt(V.build ? wide.working() * D.grid.storey : 0); }
+    function groundAt(x, y) { v2.set(x / innerWidth * 2 - 1, -(y / innerHeight) * 2 + 1); ray.setFromCamera(v2, cam); return ray.ray.intersectPlane(plane, hit) ? { x: hit.x, z: hit.z } : null; }
     /* graphics quality: pixel density and shadows are what a slow phone or laptop feels most */
     let quality = '';
     function setQuality(q) {
@@ -2742,18 +2333,7 @@ body.building #hud{display:none}
     function screen(x, y, z) { proj.set(x, y, z).project(cam); return { x: (proj.x + 1) / 2 * innerWidth, y: (1 - proj.y) / 2 * innerHeight, ok: proj.z < 1 }; }
 
     let lastSeason = -1;
-    const shade = (hex, k) => (Math.round((hex >> 16 & 255) * k) << 16) | (Math.round((hex >> 8 & 255) * k) << 8) | Math.round((hex & 255) * k);
-    let paintKey = '';
-    function repaint(h) {
-      const key = [h.wall, h.floors.join(), D.tintable.map(k => h.tint[k]).join()].join(';'); if (key === paintKey) return; paintKey = key;
-      const [, wall, trim] = D.paints.wall[h.wall]; wallM.color.setHex(wall); trimM.color.setHex(trim);
-      floorM.forEach((m, i) => { const c = D.paints.floor[h.floors[i]][1]; m.color.setHex(c === null ? D.rooms[i].floor : c); });
-      D.furniture.forEach(f => { const c = D.paints.furn[h.tint[f.id] || 0][1]; tints[f.id].color.setHex(c === null ? f.col : c); });
-    }
-    let level = 0, lastBuild = null;
     function update(S, t, dt, poses = {}) {
-      lastBuild = S.build; level = LG.nav.level(S.chars[S.player].y);
-      repaint(S.house);
       const season = LG.clock(S).season, w = S.weather.type;
       if (season !== lastSeason) { lastSeason = season; ground.color.setHex(D.seasons[season].ground); leaves.color.setHex([0x5fb86a, 0x459a52, 0xd98a3d, 0xcfdcd8][season]); grassM.color.setHex([0x69b866, 0x7fb04f, 0xb39a45, 0xc4d6d0][season]); flowers.visible = season !== 3; }
       sky(S, t);
@@ -2773,9 +2353,7 @@ body.building #hud{display:none}
         const key = !c ? '' : [p.crop, f >= 1 ? 3 : f > 0.55 ? 2 : f > 0.2 ? 1 : 0, p.dead, p.health < 55 || p.water < 15].join();
         if (key !== o.key) { o.key = key; buildPlant(o, p); }
         o.plants.scale.setScalar(!c || p.dead ? 1 : f >= 1 ? 1 : 0.65 + f * 0.35);
-        const ground2 = D.soils[LG.estate.soilOf(i, p)].col, wet = p.water > 60 ? 0.5 : p.water > 25 ? 0.68 : 0.86;
-        o.rimM.color.setHex(ground2); o.soil.material.color.setHex(shade(ground2, wet)); o.rich.visible = p.compost > 0;
-        o.ill.visible = o.alarm.visible = !!c && !p.dead && !!p.sick; if (o.ill.visible) { o.illM.color.setHex(D.diseases[p.sick].col); o.alarm.position.y = (c.grow && f > 0.55 ? 1.45 : 1) + Math.abs(Math.sin(t * 3 + i)) * 0.12; }
+        o.soil.material.color.setHex(p.water > 60 ? 0x54341d : p.water > 25 ? 0x7a4c2c : 0xa57a52);
         o.ripe.visible = !!c && !p.dead && f >= 1; o.ripe.position.y = (p.crop === 'corn' || p.crop === 'sunflower' ? 1.75 : 1.05) + Math.sin(t * 3 + i) * 0.08;
       });
       feed.visible = S.yard.feed >= 1; feed.scale.y = Math.max(0.2, Math.min(1, S.yard.feed / 16)); water.visible = S.yard.water > 4; water.position.y = 0.13 + S.yard.water / 100 * 0.12;
@@ -2786,7 +2364,6 @@ body.building #hud{display:none}
       const alive = new Set(S.pets.map(p => p.id));
       for (const [id, o] of petObjs) if (!alive.has(id) || o.type !== (S.pets.find(p => p.id === id) || {}).type) { sc.remove(o.root); petObjs.delete(id); }
       S.pets.forEach(p => { let o = petObjs.get(p.id); if (!o) { o = C.animal(p.type); o.type = p.type; o.root.userData = { kind: 'pet', id: p.id }; sc.add(o.root); petObjs.set(p.id, o); } C.animateAnimal(o, p, t, dt);
-        const size = LG.estate.petSize(p); o.root.scale.setScalar(size); o.head.scale.setScalar(1 + (1 - size) * 0.65); // young animals have big heads
         if (o.acc !== (p.acc || '')) { if (o.accMesh) o.body.remove(o.accMesh); o.acc = p.acc || ''; o.accMesh = null; if (p.acc) { o.accMesh = group(o.body, 0, 0.45, 0.24); if (p.acc === 'collar') { part(o.accMesh, new THREE.TorusGeometry(0.15, 0.025, 6, 16), 0xe8402f, 0, 0, 0).rotation.x = 1.25; part(o.accMesh, sph(0.045, 8, 6), 0xffd666, 0, -0.07, 0.14); } else { [-1, 1].forEach(s => part(o.accMesh, cone(0.07, 0.13, 6), 0xff5f95, s * 0.07, 0.33, 0.07).rotation.z = s * Math.PI / 2); } } } });
       bushObjs.forEach((o, i) => o.fruit.visible = season !== 3 && S.time >= S.bushes[i]);
       /* purely visual: keep bodies from standing inside one another */
@@ -2794,12 +2371,11 @@ body.building #hud{display:none}
       const list = [...petObjs.values()].map(o => o.root.position);
       for (let i = 0; i < list.length; i++) for (let j = i + 1; j < list.length; j++) apart(list[i], list[j], 0.62);
       if (anims.h === 'idle' && anims.l === 'idle') apart(people.h.root.position, people.l.root.position, 0.62);
-      for (const k in people) people[k].root.visible = k === S.player || LG.nav.level(S.chars[k].y) <= wide.shown() || S.chars[k].x < D.grid.x0 || S.chars[k].z < D.grid.z0;
       const me = S.chars[S.player], a = me.act, mine = people[S.player].root;
       ring.material.color.setHex(S.player === 'l' ? 0xec6a8f : 0x4a90d9);
-      ring.position.x = mine.position.x; ring.position.z = mine.position.z; ring.position.y = mine.position.y + (mine.position.y > 0.05 ? 0.13 : 0.065); ring.visible = !(a && (a.type === 'sleep' || a.type === 'bathe') && a.stage === 'do');
-      marker.visible = !!(a && a.stage === 'walk' && a.path.length); if (marker.visible) { const e = a.path[a.path.length - 1]; marker.position.x = e.x; marker.position.z = e.z; marker.position.y = (e.y || 0) + 0.14; marker.scale.setScalar(1 + Math.sin(t * 6) * 0.12); }
-      if (V.follow) { const q = people[V.follow].root.position, k = 1 - Math.pow(0.03, dt); V.tx += (q.x - V.tx) * k; V.tz += (q.z - V.tz) * k; V.ty += ((q.y || 0) - V.ty) * k; } else V.ty *= 0.9;
+      ring.position.x = mine.position.x; ring.position.z = mine.position.z; ring.visible = !(a && (a.type === 'sleep' || a.type === 'bathe') && a.stage === 'do');
+      marker.visible = !!(a && a.stage === 'walk' && a.path.length); if (marker.visible) { const e = a.path[a.path.length - 1]; marker.position.x = e.x; marker.position.z = e.z; marker.scale.setScalar(1 + Math.sin(t * 6) * 0.12); }
+      if (V.follow) { const q = people[V.follow].root.position, k = 1 - Math.pow(0.03, dt); V.tx += (q.x - V.tx) * k; V.tz += (q.z - V.tz) * k; }
       roomLabels.forEach(s => s.visible = V.rad < 26); signs.forEach(s => s.visible = V.rad > 13);
       setCam(); R.render(sc, cam);
       return anims;
@@ -2860,7 +2436,6 @@ body.building #hud{display:none}
     /* rain, birds by day, crickets by night */
     function ambient(S) {
       play_music(S);
-      yard(S);
       if (!ctx || ctx.state !== 'running') return;
       if (!on) { rain.gain.setTargetAtTime(0, ctx.currentTime, 0.1); return; }
       const type = S.weather.type, wet = type === 'storm' ? 0.16 : type === 'rain' ? 0.09 : type === 'windy' ? 0.025 : 0;
@@ -2875,79 +2450,9 @@ body.building #hud{display:none}
     function set(v) { on = !!v; try { storage.setItem(KEY, on ? '1' : '0'); } catch (e) { /* this visit only */ } if (wanted()) unlock(); else if (ctx) ctx.suspend(); }
     function setMusic(v) { music = !!v; try { storage.setItem(KEY + '-music', music ? '1' : '0'); } catch (e) { /* this visit only */ } if (ctx && tune) tune.gain.value = music ? 0.7 : 0; nextBar = 0; if (wanted()) { unlock(); if (tune) tune.gain.value = music ? 0.7 : 0; } else if (ctx) ctx.suspend(); }
     function pause(hidden) { if (!ctx) return; if (hidden) ctx.suspend(); else if (wanted()) ctx.resume(); }
-    /* made-up syllables for a voice, when the browser has no speech of its own */
-    function babble(who, n) { if (!ctx || ctx.state !== 'running') return; const base = who === 'h' ? 135 : who === 'l' ? 235 : 340; for (let i = 0; i < n; i++) { const f = base * (0.85 + Math.random() * 0.45); tone(f, i * 0.11, 0.095, 0.07, 'triangle', f * (0.85 + Math.random() * 0.35)); } }
-    const CALLS = { cat: [[650, 0, 0.18, 900], [900, 0.18, 0.28, 480]], dog: [[340, 0, 0.1, 170], [360, 0.2, 0.12, 160]], duck: [[430, 0, 0.09, 320], [420, 0.13, 0.09, 310], [400, 0.26, 0.12, 290]], chicken: [[720, 0, 0.06, 560], [740, 0.11, 0.06, 570], [900, 0.24, 0.16, 620]], bunny: [[1500, 0, 0.05, 1900], [1600, 0.09, 0.05, 2000]] };
-    /* young animals sound higher */
-    function animal(type, size = 1) { if (!on || !ctx || ctx.state !== 'running') return; const k = 1 + (1 - size) * 0.9, wave = type === 'bunny' ? 'sine' : type === 'chicken' || type === 'dog' ? 'square' : 'sawtooth'; (CALLS[type] || []).forEach(([f, at, len, to]) => tone(f * k, at, len, type === 'bunny' ? 0.04 : 0.05, wave, to * k)); }
-    function cry() { if (!on || !ctx || ctx.state !== 'running') return; [0, 0.45, 0.9].forEach(at => { tone(520, at, 0.22, 0.07, 'triangle', 720); tone(720, at + 0.2, 0.18, 0.05, 'triangle', 460); }); }
-    let nextCall = 0;
-    function yard(S) { if (!on || !ctx || ctx.state !== 'running' || !S.pets.length || ctx.currentTime < nextCall) return; nextCall = ctx.currentTime + 9 + Math.random() * 14; const p = S.pets[Math.floor(Math.random() * S.pets.length)]; if (p.mode !== 'sleep') animal(p.type, LG.estate.petSize(p)); }
-    return { babble, animal, cry, yard, setMusic, musicOn: () => music, unlock, play, ambient, set, pause, enabled: () => on, available: () => !!Ctx };
+    return { setMusic, musicOn: () => music, unlock, play, ambient, set, pause, enabled: () => on, available: () => !!Ctx };
   }
   LG.audio = { create };
-})(globalThis.LG = globalThis.LG || {});
-</script>
-<script>
-/* Voices. Uses the browser's own speech where it has voices, and a soft synthetic murmur where it does not.
-   Reads state; never changes it. */
-(function (LG) {
-  'use strict';
-  const KEY = 'lg-voice';
-  const STYLE = { h: { pitch: 0.8, rate: 1 }, l: { pitch: 1.3, rate: 1 }, kid: { pitch: 1.8, rate: 1.08 } };
-  const FEMALE = /female|samantha|victoria|zira|susan|karen|moira|tessa|fiona|veena|serena|martha/i, MALE = /\bmale\b|daniel|david|alex\b|fred|george|\bmark\b|rishi|arthur|oliver/i;
-  /* “Liqah: “Aww 🤗”” -> { who: 'l', text: 'Aww' }. Narration without a speaker is left silent. */
-  function parse(message) {
-    const m = /^(Hamdhan|Liqah): ?(.+)$/s.exec(String(message));
-    if (!m) return null;
-    const text = m[2].replace(/[\p{Extended_Pictographic}‍️“”"]/gu, '').replace(/\s+/g, ' ').trim().slice(0, 160);
-    return /[\p{L}\p{N}]/u.test(text) ? { who: m[1] === 'Hamdhan' ? 'h' : 'l', text } : null;
-  }
-  function create(storage, audio, synth = globalThis.speechSynthesis, Utter = globalThis.SpeechSynthesisUtterance, clock = Date.now) {
-    let on = true, last = -1e9, thought = '';
-    const kidWhen = {};
-    try { on = storage.getItem(KEY) !== '0'; } catch (e) { /* default on */ }
-    const voices = () => { try { return synth ? synth.getVoices() : []; } catch (e) { return []; } };
-    function voiceFor(who) {
-      const all = voices(), english = all.filter(v => /^en/i.test(v.lang)), list = english.length ? english : all;
-      const want = who === 'h' ? MALE : FEMALE;
-      return list.find(v => want.test(v.name)) || list[who === 'h' ? 0 : list.length - 1] || null;
-    }
-    function speak(who, text) {
-      if (!on || !text) return false;
-      last = clock();
-      if (synth && Utter && voices().length) {
-        try {
-          if (synth.pending) synth.cancel(); // never fall far behind what is on screen
-          const u = new Utter(text), style = STYLE[who] || STYLE.l, v = voiceFor(who);
-          if (v) { u.voice = v; u.lang = v.lang; }
-          u.pitch = style.pitch; u.rate = style.rate; u.volume = 0.9; synth.speak(u); return true;
-        } catch (e) { /* fall back to the murmur */ }
-      }
-      if (audio) audio.babble(who, Math.min(14, Math.ceil(text.length / 4)));
-      return true;
-    }
-    function line(message) { const p = parse(message); return p ? speak(p.who, p.text) : false; }
-    /* the computer partner thinks aloud when close by, and children speak up for themselves */
-    function watch(S, show) {
-      if (!on || S.gameOver) return;
-      const now = clock(), me = S.chars[S.player], who = S.player === 'h' ? 'l' : 'h', o = S.chars[who];
-      if (!S.coop && o.alive && o.thought && o.thought !== thought) {
-        thought = o.thought;
-        const asleep = o.act && (o.act.type === 'sleep' || o.act.type === 'nap');
-        if (!asleep && now - last > 25000 && LG.dist(me, o) < 12) speak(who, thought);
-      }
-      for (const q of S.kids) {
-        const st = LG.homestead.stage(q), want = q.mode === 'sleep' ? '' : q.hunger < 40 ? 'I’m hungry!' : q.happiness < 40 ? 'Will you play with me?' : q.hygiene < 25 ? 'I’m all muddy!' : '';
-        if (!want || now - (kidWhen[q.id] || -1e9) < 60000 || now - last < 8000 || LG.dist(me, q) > 14) continue;
-        kidWhen[q.id] = now;
-        if (st === 'baby') { last = now; if (audio) audio.cry(); show(q.name + ' is crying'); } else { speak('kid', want); show(q.name + ': “' + want + '”'); }
-      }
-    }
-    function set(v) { on = !!v; try { storage.setItem(KEY, on ? '1' : '0'); } catch (e) { /* this visit only */ } if (!on && synth) try { synth.cancel(); } catch (e) { /* nothing to stop */ } }
-    return { line, speak, watch, set, enabled: () => on, spoken: () => !!(synth && Utter && voices().length) };
-  }
-  LG.voice = { create, parse };
 })(globalThis.LG = globalThis.LG || {});
 </script>
 <script>
@@ -2985,7 +2490,6 @@ body.building #hud{display:none}
       };
       let extra = '';
       if (bagTab === 'wardrobe') extra = ['h', 'l'].map(w => `<p><b>${A.NAME[w]} is wearing:</b> ${Object.entries(S.wear[w]).filter(([, id]) => id).map(([slot, id]) => btn(D.clothes[id].e + ' ' + D.clothes[id].n + ' ✕', 'undress', w + ':' + slot, 'mini')).join(' ') || 'everyday clothes'}</p>`).join('') + (LG.clock(S).season === 3 ? '<p>❄️ It is winter. A coat or parka keeps them happy outdoors.</p>' : '');
-      if (bagTab !== 'food') extra += '<p><small>Need more room? Build a pantry, materials shed or barn from the Build menu.</small></p>';
       if (bagTab === 'food') extra = `<div class="row wrap">${btn('💰 Sell spares (keeps 6 of each)', 'extras')}</div>`;
       return ['Storage', tabs(BAGS, bagTab, 'bagtab') + `<p>${E.total(S, bagTab)} / ${E.cap(S, bagTab)} used · Sort: ${['name', 'qty', 'value'].map(s => btn(s, 'sort', s, 'mini ' + (sort === s ? 'on' : ''))).join('')}</p>${extra}` + (rows.map(r => item(r.it.e, r.it.n + ' × ' + r.n, describe(S, bagTab, r.id), acts(r))).join('') || '<p>Empty.</p>')];
     }
@@ -2996,7 +2500,6 @@ body.building #hud{display:none}
       const goods = (table, kind, bagName) => Object.entries(table).filter(([, it]) => it.cost).map(([id, it]) => item(it.e, it.n, `${it.d || ''} You have ${S[bagName][id]}.`, buy(it.cost, 'shopbuy', kind + ':' + id + ':1') + (kind === 'materials' || kind === 'supplies' ? buy(it.cost * 10, 'shopbuy', kind + ':' + id + ':10').replace('Buy ', '×10 ') : ''))).join('');
       let body = '';
       if (shopTab === 'seed') body = Object.entries(D.crops).map(([id, c]) => item(c.e, c.n + ' seed', `${Math.round(c.grow / 60)} h to grow · sells 🪙${c.sell} · you have ${S.seeds[id]}`, buy(c.cost, 'buy', 'seed:' + id))).join('') +
-        '<h4>Soil and plant care</h4>' + ['remedy', 'compost'].map(id => { const q = D.supplies[id]; return item(q.e, q.n, q.d + ' You have ' + S.supplies[id] + '.', buy(q.cost, 'shopbuy', 'supplies:' + id + ':1')); }).join('') +
         '<h4>Fruit tree saplings</h4>' + Object.entries(D.fruits).map(([id, f]) => item(f.e, f.n + ' sapling', `Grows in ${Math.round(f.grow / 1440)} days, then ${f.yield} fruit at a time (🪙${f.sell} each). You have ${S.seeds[id]}.`, buy(f.sap, 'sapling', id))).join('') +
         (S.plots.length < D.MAX_PLOTS ? '<h4>Land</h4>' + item('🟫', 'Six more plots', `Garden has ${S.plots.length} of ${D.MAX_PLOTS}`, buy(E.plotCost(S), 'buy', 'plot:')) : '');
       if (shopTab === 'pet') body = Object.entries(D.pets).map(([id, p]) => item(p.e, p.n, p.eggs ? 'Lays eggs when well fed.' : 'Needs food, water, play and washing.', buy(p.cost, 'buy', 'pet:' + id))).join('') + '<h4>Equipment and accessories</h4>' + goods(D.supplies, 'supplies', 'supplies') + item('🦴', 'Pet food', `For the feeder · you have ${S.supplies.petfood}`, buy(D.goods.petfood.cost, 'buy', 'good:petfood'));
@@ -3010,10 +2513,10 @@ body.building #hud{display:none}
 
     function buildPanel(S) {
       const home = H.home(S), have = S.materials;
-      const row = (id, p) => item(p.e, p.n, (p.d ? p.d + ' ' : '') + 'Costs ' + costText(p.cost), btn(build.tool === 'place' && build.piece === id ? 'Chosen' : 'Place', 'pick', id));
+      const row = (id, p) => item(p.e, p.n, 'Costs ' + costText(p.cost), btn(build.tool === 'place' && build.piece === id ? 'Chosen' : 'Place', 'pick', id));
       const owned = Object.keys(D.furn).filter(id => S.furniture[id] > 0);
       return ['Building', `<p><b>${home.name}</b> · comfort ${H.comfort(S)} · room for ${H.maxKids(S)} child${H.maxKids(S) > 1 ? 'ren' : ''}</p><p>${Object.entries(have).map(([id, n]) => D.materials[id].e + ' ' + n).join('  ')}</p>
-        <div class="row wrap">${btn('🔨 Build mode', 'pick', build.piece, 'on')}${btn('🧽 Remove pieces', 'removemode')}${btn('Show or hide roofs', 'roofs')}${btn('🎨 Redecorate the house', 'tab', 'decor')}</div><p><small>To use an upper floor: put stairs inside a house with a floor above, then tap the stairs.</small></p>
+        <div class="row wrap">${btn('🔨 Build mode', 'pick', build.piece, 'on')}${btn('🧽 Remove pieces', 'removemode')}${btn('Show or hide roofs', 'roofs')}</div>
         <h4>Ready-made houses (tap the land to place)</h4>${Object.entries(D.blueprints).map(([id, b]) => item('🏠', b.n, 'Costs ' + costText(H.planCost(id)), btn('Choose', 'plan', id))).join('')}
         <h4>Walls, floors and roofs</h4>${Object.entries(D.pieces).map(([id, p]) => row(id, p)).join('')}
         <h4>Your furniture</h4>${owned.length ? owned.map(id => item(D.furn[id].e, D.furn[id].n + ' × ' + S.furniture[id], D.furn[id].d, btn('Place', 'pick', id))).join('') : '<p>None yet. Buy or craft some.</p>'}
@@ -3032,44 +2535,25 @@ body.building #hud{display:none}
     function map(S) {
       const b = D.bounds, X = x => ((x - b.x0) / (b.x1 - b.x0) * 320).toFixed(1), Z = z => ((z - b.z0) / (b.z1 - b.z0) * 248).toFixed(1);
       const area = (x0, z0, x1, z1, fill, name, key) => `<g data-c="focus" data-a="${key}" style="cursor:pointer"><rect x="${X(x0)}" y="${Z(z0)}" width="${(X(x1) - X(x0)).toFixed(1)}" height="${(Z(z1) - Z(z0)).toFixed(1)}" rx="5" fill="${fill}"/><text x="${X((x0 + x1) / 2)}" y="${Z((z0 + z1) / 2)}" text-anchor="middle" font-size="10" fill="#2d2440">${name}</text></g>`;
-      const stream = `<rect x="0" y="${Z(D.river.z0)}" width="320" height="${(Z(D.river.z1) - Z(D.river.z0)).toFixed(1)}" fill="#6fc3e0"/>` + D.bridges.map((q, i) => `<rect x="${X(q.x - 1.2)}" y="${Z(D.river.z0 - 0.4)}" width="${(X(q.x + 1.2) - X(q.x - 1.2)).toFixed(1)}" height="${(Z(D.river.z1 + 0.4) - Z(D.river.z0 - 0.4)).toFixed(1)}" fill="${S.bridges[i] ? '#b9824f' : '#ffffff'}" opacity="${S.bridges[i] ? 1 : 0.5}"/>`).join('') + `<text x="160" y="${Z((D.bounds.z0 + D.river.z0) / 2)}" text-anchor="middle" font-size="10">North meadow</text>`;
       const dot = (p, col) => `<circle cx="${X(p.x)}" cy="${Z(p.z)}" r="4" fill="${col}" stroke="#fff"/>`;
-      return `<svg class="map" viewBox="0 0 320 248" role="img" aria-label="World map"><rect width="320" height="248" rx="10" fill="#a9d79a"/>${stream}${area(-39, -27, -23, 22, '#6fae77', 'Forest', 'forest')}${area(-12, -14, 0, -4, '#f2d6c0', 'House', 'house')}${area(2, -9, 14, 1, '#d9b98c', 'Garden', 'garden')}${area(-17, 3, -4, 13, '#e9d9b0', 'Pets', 'pets')}<ellipse cx="${X(15)}" cy="${Z(10)}" rx="18" ry="17" fill="#7cc7e0" data-c="focus" data-a="picnic"/>${area(22, -20, 39, -3, S.unlocks.orchard ? '#8fcf80' : '#b9b3c4', S.unlocks.orchard ? 'Orchard' : '🔒 Orchard', 'orchard')}${area(23, 8, 35, 18, S.unlocks.flowers ? '#f6c0d6' : '#b9b3c4', S.unlocks.flowers ? 'Flowers' : '🔒 Flowers', 'flowers')}${area(-24, 18, 24, 32, '#cfe3ae', 'Building land', 'build')}${dot(S.chars.h, '#4a90d9')}${dot(S.chars.l, '#ec6a8f')}${S.kids.map(q => dot(q, '#ffd666')).join('')}</svg>`;
+      return `<svg class="map" viewBox="0 0 320 248" role="img" aria-label="World map"><rect width="320" height="248" rx="10" fill="#a9d79a"/>${area(-39, -27, -23, 22, '#6fae77', 'Forest', 'forest')}${area(-12, -14, 0, -4, '#f2d6c0', 'House', 'house')}${area(2, -9, 14, 1, '#d9b98c', 'Garden', 'garden')}${area(-17, 3, -4, 13, '#e9d9b0', 'Pets', 'pets')}<ellipse cx="${X(15)}" cy="${Z(10)}" rx="18" ry="17" fill="#7cc7e0" data-c="focus" data-a="picnic"/>${area(22, -20, 39, -3, S.unlocks.orchard ? '#8fcf80' : '#b9b3c4', S.unlocks.orchard ? 'Orchard' : '🔒 Orchard', 'orchard')}${area(23, 8, 35, 18, S.unlocks.flowers ? '#f6c0d6' : '#b9b3c4', S.unlocks.flowers ? 'Flowers' : '🔒 Flowers', 'flowers')}${area(-24, 18, 24, 32, '#cfe3ae', 'Building land', 'build')}${dot(S.chars.h, '#4a90d9')}${dot(S.chars.l, '#ec6a8f')}${S.kids.map(q => dot(q, '#ffd666')).join('')}</svg>`;
     }
     function world(S) {
       return ['World', map(S) + `<h4>Open new areas</h4>${Object.entries(D.unlocks).map(([id, u]) => item(u.e, u.n, u.d, S.unlocks[id] ? btn('Open ✓', 'focus', id) : btn('Open 🪙' + u.cost, 'unlock', id, '', S.coins < u.cost ? 'Not enough coins' : ''))).join('')}
-        <h4>Bridges</h4>${D.bridges.map((b, i) => item('🌉', b.n, S.bridges[i] ? 'Built' : 'Costs ' + costText(D.BRIDGE_COST), S.bridges[i] ? btn('Look', 'focus', 'meadow') : btn('Build', 'act2', 'bridge:' + i))).join('')}<h4>Jobs</h4><div class="row wrap">${btn('💧 Water all dry', 'job', 'water')}${btn('🧺 Harvest all', 'job', 'harvest')}${btn('🎣 Go fishing', 'act', 'fish')}${btn('🫐 Pick berries', 'berries')}${btn('🪵 Chop wood', 'collect', 'wood')}${btn('🪨 Mine stone', 'collect', 'stone')}${S.bridges.some(Boolean) ? btn('⛓️ Mine iron', 'collect', 'ore') + btn('🌲 Fell old timber', 'collect', 'oldwood') + btn('🌸 Wild seeds', 'collect', 'bloom') : ''}${btn('⏳ Dig sand', 'collect', 'sand')}${btn('🍄 Mushrooms', 'collect', 'mushroom')}</div>
+        <h4>Jobs</h4><div class="row wrap">${btn('💧 Water all dry', 'job', 'water')}${btn('🧺 Harvest all', 'job', 'harvest')}${btn('🎣 Go fishing', 'act', 'fish')}${btn('🫐 Pick berries', 'berries')}${btn('🪵 Chop wood', 'collect', 'wood')}${btn('🪨 Mine stone', 'collect', 'stone')}${btn('⏳ Dig sand', 'collect', 'sand')}${btn('🍄 Mushrooms', 'collect', 'mushroom')}</div>
         <h4>Look at</h4><div class="row wrap">${Object.entries(D.places).map(([id, p]) => btn(p.n, 'focus', id)).join('')}</div><h4>Follow</h4><div class="row wrap">${btn('Hamdhan', 'follow', 'h', app.world.view.follow === 'h' ? 'on' : '')}${btn('Liqah', 'follow', 'l', app.world.view.follow === 'l' ? 'on' : '')}</div>
-        <h4>Walk ${A.NAME[S.player]} to</h4><div class="row wrap">${[['house', 'Home'], ['garden', 'Garden'], ['pets', 'Pet yard'], ['picnic', 'Lake'], ['forest', 'Forest'], ['meadow', 'North meadow'], ['orchard', 'Orchard'], ['flowers', 'Flowers'], ['build', 'Building land']].map(([id, n]) => btn(n, 'go', id)).join('')}</div>`];
-    }
-
-    const swatch = (hex, name, cmd, arg, on) => btn(`<i style="display:inline-block;width:.8em;height:.8em;border-radius:50%;margin-right:.35em;border:1px solid #0003;background:${hex === null ? 'transparent' : '#' + hex.toString(16).padStart(6, '0')}"></i>${name}`, cmd, arg, 'mini ' + (on ? 'on' : ''));
-    function decor(S) {
-      const h = S.house, P = D.paints;
-      return ['Redecorate', `<p>🪙 ${S.coins} · walls 🪙${D.PAINT_COST.wall}, a room’s floor 🪙${D.PAINT_COST.floor}, a piece of furniture 🪙${D.PAINT_COST.furn}.</p>
-        <h4>Walls</h4><div class="row wrap">${P.wall.map(([n, col], i) => swatch(col, n, 'paint', 'wall::' + i, h.wall === i)).join('')}</div>
-        <h4>Floors</h4>${D.rooms.map((r, k) => `<p><b>${r.n}</b></p><div class="row wrap">${P.floor.map(([n, col], i) => swatch(col === null ? r.floor : col, n, 'paint', 'floor:' + k + ':' + i, h.floors[k] === i)).join('')}</div>`).join('')}
-        <h4>Furniture colours</h4>${D.tintable.map(id => { const f = D.furniture.find(q => q.id === id); return `<p><b>${f.n}</b></p><div class="row wrap">${P.furn.map(([n, col], i) => swatch(col === null ? f.col : col, n, 'paint', 'furn:' + id + ':' + i, h.tint[id] === i)).join('')}</div>`; }).join('')}
-        <h4>Extra things indoors</h4><p><small>Use furniture you own. The built-in furniture stays where it is.</small></p>
-        ${D.decorSpots.map((s, i) => `<p><b>${s.n}</b>${h.decor[i] ? ' · ' + D.furn[h.decor[i]].e + ' ' + D.furn[h.decor[i]].n : ''}</p><div class="row wrap">${D.decorKinds.filter(k => S.furniture[k] > 0 && h.decor[i] !== k).map(k => btn(D.furn[k].e + ' ' + D.furn[k].n, 'decor', i + ':' + k, 'mini')).join('')}${h.decor[i] ? btn('✕ Put away', 'decor', i + ':', 'mini') : ''}${!h.decor[i] && !D.decorKinds.some(k => S.furniture[k] > 0) ? '<small>Buy a plant, lamp, rug, toy box or crib first.</small>' : ''}</div>`).join('')}
-        <div class="row wrap">${btn('🛒 Furniture shop', 'gotoshop', 'furniture')}${btn('👀 Look at the house', 'focus', 'house')}</div>`];
+        <h4>Walk ${A.NAME[S.player]} to</h4><div class="row wrap">${[['house', 'Home'], ['garden', 'Garden'], ['pets', 'Pet yard'], ['picnic', 'Lake'], ['forest', 'Forest'], ['orchard', 'Orchard'], ['flowers', 'Flowers'], ['build', 'Building land']].map(([id, n]) => btn(n, 'go', id)).join('')}</div>`];
     }
 
     /* popups for tapped things in the new areas */
     function options(S, t, act) {
-      if (t.kind === 'bridge') { const b = D.bridges[t.i], me = S.chars[S.player], north = me.z < D.river.z0;
-        if (!S.bridges[t.i]) return { title: '🌉 ' + b.n + ' site', note: 'Costs ' + costText(D.BRIDGE_COST) + '. Across the stream: iron, old-growth timber, wild flowers.', list: [act('🔨 Build the bridge', 'bridge', t.i)] };
-        return { title: '🌉 ' + b.n, note: 'The way to the north meadow is open', list: [act(north ? '🚶 Cross back' : '🚶 Cross over', 'walk', { x: b.x, z: north ? D.river.z1 + 1.5 : D.river.z0 - 1.5 })] }; }
-      if (t.kind === 'node') { const n = D.nodes[t.i], kd = D.nodeKinds[n.type]; return { title: kd.e + ' ' + kd.n, note: n.z < D.river.z0 && !S.bridges.some(Boolean) ? 'Across the stream: build a bridge first' : S.time >= S.nodes[t.i] ? 'Ready' : 'Recovering: ' + Math.ceil((S.nodes[t.i] - S.time) / 60) + ' game hours', list: [act(kd.verb, 'gather', t.i)] }; }
+      if (t.kind === 'node') { const n = D.nodes[t.i], kd = D.nodeKinds[n.type]; return { title: kd.e + ' ' + kd.n, note: S.time >= S.nodes[t.i] ? 'Ready' : 'Recovering: ' + Math.ceil((S.nodes[t.i] - S.time) / 60) + ' game hours', list: [act(kd.verb, 'gather', t.i)] }; }
       if (t.kind === 'locked') { const u = D.unlocks[t.k]; return { title: '🔒 ' + u.n, note: u.d, list: [{ label: 'Open for 🪙' + u.cost, cmd: ['unlock', t.k], why: S.coins < u.cost ? 'Not enough coins' : null }] }; }
       if (t.kind === 'orchard') { const tr = S.orchard[t.i];
         if (!tr.kind) return { title: 'Empty tree place', note: 'Plant a sapling', list: Object.entries(D.fruits).filter(([id]) => S.seeds[id]).map(([id, f]) => act(`${f.e} ${f.n} (${S.seeds[id]})`, 'plantTree', t.i, id)), empty: 'No saplings. Visit the seed shop.' };
         const f = D.fruits[tr.kind]; return { title: f.e + ' ' + f.n + ' tree', note: tr.age < f.grow ? `Growing ${Math.floor(tr.age / f.grow * 100)}% · Water ${Math.round(tr.water)}%` : LG.clock(S).season === 3 ? 'Resting for winter' : `Fruit ${Math.floor(tr.fruit / f.cycle * 100)}% · Water ${Math.round(tr.water)}%`, list: [act('🧺 Pick fruit', 'pickTree', t.i), act('💧 Water', 'waterTree', t.i), act('🪓 Remove tree', 'felltree', t.i)] }; }
       if (t.kind === 'built') { const b = S.build.find(q => q.id === t.id); if (!b) return null; const it = D.furn[b.p] || D.pieces[b.p];
-        const list = [];
-        if (b.p === 'stairs') { const lv = LG.nav.level(S.chars[S.player].y); if (lv !== b.lv + 1) list.push(act('⬆️ Go upstairs', 'walk', LG.estate.climbTarget(S, b, true))); if (lv !== b.lv) list.push(act('⬇️ Go downstairs', 'walk', LG.estate.climbTarget(S, b, false))); }
-        if (it.store) list.push({ label: '🎒 Open storage', tab: 'bag', bag: Object.keys(it.store)[0] });
-        if (it.use) list.push(act({ bunk: '😴 Sleep', lounge: '🛋️ Sit', study: '📚 Read', soak: '🛁 Bathe' }[it.use], it.use, b.id)); list.push({ label: '🧽 Put away', cmd: ['unplace', b.id] }); return { title: it.e + ' ' + it.n, note: it.d || '', list }; }
+        const list = []; if (it.use) list.push(act({ bunk: '😴 Sleep', lounge: '🛋️ Sit', study: '📚 Read', soak: '🛁 Bathe' }[it.use], it.use, b.id)); list.push({ label: '🧽 Put away', cmd: ['unplace', b.id] }); return { title: it.e + ' ' + it.n, note: it.d || '', list }; }
       if (t.kind === 'kid') { const q = S.kids.find(c => c.id === t.id); if (!q) return null; const st = H.stage(q); return { title: (st === 'baby' ? '👶 ' : '🧒 ') + q.name, note: `Hunger ${Math.round(q.hunger)} · Energy ${Math.round(q.energy)} · Happy ${Math.round(q.happiness)} · Clean ${Math.round(q.hygiene)}`, list: [act('🍼 Feed', 'feedKid', q.id), act('🛁 Bathe', 'washKid', q.id), act('🧸 Play', 'playKid', q.id), ...(st === 'child' ? [act('📘 Teach', 'teachKid', q.id)] : []), act('🌙 Tuck in', 'tuckKid', q.id)] }; }
       return null;
     }
@@ -3112,14 +2596,11 @@ body.building #hud{display:none}
       removemode: () => { build.tool = build.tool === 'remove' && build.open ? 'place' : 'remove'; startBuild(); }, level: l => { build.level = +l; renderBar(app.state); }, endbuild: endBuild,
       roofs: () => { app.world.view.roofs = app.world.view.roofs === false; ui.toast(app.world.view.roofs ? 'Roofs shown' : 'Roofs hidden'); },
       collect: type => { const S = app.state; let best = -1, bd = 1e9; D.nodes.forEach((n, i) => { if (n.type === type && S.time >= S.nodes[i]) { const d = LG.dist(S.chars[S.player], n); if (d < bd) { bd = d; best = i; } } }); if (best < 0) return ui.toast('Nothing ready yet'); if (ui.run('gather', best)) { app.world.view.follow = S.player; k.closePanel(); } },
-      act2: a => { const [type, n] = a.split(':'); if (ui.run(type, +n)) { app.world.view.follow = app.state.player; k.closePanel(); } },
-      paint: a => { const [what, id, n] = a.split(':'); home({ op: 'paint', what, id: what === 'floor' ? +id : id, c: +n }); },
-      decor: a => { const [slot, item] = a.split(':'); home({ op: 'decor', slot: +slot, k: item }); },
       kid: a => { const [type, id] = a.split(':'); if (ui.run(type, +id)) k.closePanel(); },
       askname: id => { const q = app.state.kids.find(c => c.id === +id); if (q) ui.modal('Rename ' + esc(q.name), `<label class="field">New name<input id="kidname" maxlength="16" value="${esc(q.name)}"></label>`, btn('Save', 'rename', id, 'on') + btn('Cancel', 'closemodal')); },
       rename: id => { const v = document.getElementById('kidname').value; ui.closeModal(); home({ op: 'rename', id: +id, name: v }); }
     });
-    return { panels: { bag, shop, build: buildPanel, family, world, decor }, showBag: id => { bagTab = id; }, options, home, tap, renderBar, endBuild, building: () => build.open, mode: () => build.open ? build : null };
+    return { panels: { bag, shop, build: buildPanel, family, world }, options, home, tap, renderBar, endBuild, building: () => build.open, mode: () => build.open ? build : null };
   }
   LG.ui2 = { create };
 })(globalThis.LG = globalThis.LG || {});
@@ -3140,7 +2621,7 @@ body.building #hud{display:none}
     function html(id, h) { if (cache.get(id) !== h) { const el = $(id), y = el.scrollTop; el.innerHTML = h; el.scrollTop = y; cache.set(id, h); } }
 
     function toast(m) { const t = $('toast'); t.textContent = m; t.classList.add('show'); clearTimeout(toastT); toastT = setTimeout(() => t.classList.remove('show'), 2600); }
-    function say(m) { if (app.voice) app.voice.line(m); const t = $('say'); t.textContent = m; t.hidden = false; clearTimeout(sayT); sayT = setTimeout(() => t.hidden = true, 6000); }
+    function say(m) { const t = $('say'); t.textContent = m; t.hidden = false; clearTimeout(sayT); sayT = setTimeout(() => t.hidden = true, 6000); }
     function modal(title, body, buttons) { $('modal').hidden = false; cache.delete('modalbox'); $('modalbox').innerHTML = `<h2>${title}</h2><div class="mbody">${body}</div><div class="row">${buttons}</div>`; }
     const closeModal = () => { $('modal').hidden = true; };
 
@@ -3158,12 +2639,11 @@ body.building #hud{display:none}
         <section><h4>Recent</h4>${l.log.slice(-6).reverse().map(m => `<p><small>${esc(m.at)}</small> ${esc(m.t)}</p>`).join('') || '<p>Nothing yet.</p>'}</section>
         <section><h4>Shared memories</h4>${l.memories.slice(-8).reverse().map(m => `<p><small>${esc(m.at)}</small> ${esc(m.t)}</p>`).join('') || '<p>Go on a picnic or give flowers to make one.</p>'}</section>`]; },
       pets: S => ['Animals', `<div class="row wrap">${btn('🥣 Fill feeder (' + Math.floor(S.yard.feed) + ' portions)', 'act', 'fillFeed')}${btn('💧 Fill water (' + Math.round(S.yard.water) + '%)', 'act', 'fillWater')}</div>` +
-        (S.pets.map(p => `<section><h3>${D.pets[p.type].e} ${esc(p.name)} <mark class="calm">${LG.estate.stageName(p)}</mark> <mark class="calm">${p.mode === 'idle' ? 'Wandering' : p.mode === 'sleep' ? 'Sleeping' : p.mode === 'play' ? 'Playing' : p.mode === 'eat' ? 'Eating' : 'Unhappy'}</mark></h3><div class="bars">${[...(LG.estate.petStage(p) < 2 ? [['Growing', p.age / D.petGrow.adult * 100]] : []), ['Health', p.health], ['Hunger', p.hunger], ['Thirst', p.thirst], ['Happiness', p.happiness], ['Energy', p.energy], ['Affection', p.affection], ['Cleanliness', p.clean]].map(([n, v]) => bar(n, v)).join('')}</div><div class="row wrap">${btn('🎾 Play', 'petact', 'playPet:' + p.id)}${btn('🔔 Collar', 'petwear', p.id + ':collar', p.acc === 'collar' ? 'on' : '')}${btn('🎀 Bow', 'petwear', p.id + ':bow', p.acc === 'bow' ? 'on' : '')}${btn('🧽 Wash', 'petact', 'washPet:' + p.id)}${p.hasEgg ? btn('🥚 Collect egg', 'petact', 'collect:' + p.id, 'on') : ''}</div></section>`).join('') || '<p>No animals yet. Visit the pet shop.</p>')],
+        (S.pets.map(p => `<section><h3>${D.pets[p.type].e} ${esc(p.name)} <mark class="calm">${p.mode === 'idle' ? 'Wandering' : p.mode === 'sleep' ? 'Sleeping' : p.mode === 'play' ? 'Playing' : p.mode === 'eat' ? 'Eating' : 'Unhappy'}</mark></h3><div class="bars">${[['Health', p.health], ['Hunger', p.hunger], ['Thirst', p.thirst], ['Happiness', p.happiness], ['Energy', p.energy], ['Affection', p.affection], ['Cleanliness', p.clean]].map(([n, v]) => bar(n, v)).join('')}</div><div class="row wrap">${btn('🎾 Play', 'petact', 'playPet:' + p.id)}${btn('🔔 Collar', 'petwear', p.id + ':collar', p.acc === 'collar' ? 'on' : '')}${btn('🎀 Bow', 'petwear', p.id + ':bow', p.acc === 'bow' ? 'on' : '')}${btn('🧽 Wash', 'petact', 'washPet:' + p.id)}${p.hasEgg ? btn('🥚 Collect egg', 'petact', 'collect:' + p.id, 'on') : ''}</div></section>`).join('') || '<p>No animals yet. Visit the pet shop.</p>')],
       menu: S => ['Game', `${app.mp && app.mp.active() ? '<p><small>You are in a shared room. Saving, loading and reset apply to the room only, never to your solo garden.' + (app.mp.isGuest() ? ' Only the host can use them.' : '') + '</small></p>' : ''}<h4>Play as</h4><div class="row wrap">${btn('👒 Hamdhan', 'choose', 'h', S.player === 'h' ? 'on' : '')}${btn('🌸 Liqah', 'choose', 'l', S.player === 'l' ? 'on' : '')}</div>
         <h4>Difficulty</h4><div class="row wrap">${Object.entries(D.difficulty).map(([k, d]) => btn(d.n, 'difficulty', k, S.difficulty === k ? 'on' : '')).join('')}</div><p><small>Relaxed: slow needs, nobody dies. Normal: neglect can be fatal. Survival: faster needs, harsher harm.</small></p>
         <h4>Liqah’s look</h4><div class="row wrap">${btn('Hair', 'look', 'hair', S.look.scarf ? '' : 'on')}${btn('Headscarf', 'look', 'scarf', S.look.scarf ? 'on' : '')}</div>
         <h4>Sound effects</h4><div class="row wrap">${btn('🔊 On', 'sound', 'on', app.audio.enabled() ? 'on' : '')}${btn('🔇 Off', 'sound', 'off', app.audio.enabled() ? '' : 'on')}</div>
-        <h4>Voices</h4><div class="row wrap">${btn('🗣️ On', 'voice', 'on', app.voice.enabled() ? 'on' : '')}${btn('Off', 'voice', 'off', app.voice.enabled() ? '' : 'on')}</div><p><small>${app.voice.spoken() ? 'Spoken with this device’s own voices.' : 'This browser offers no spoken voices, so characters murmur instead.'}</small></p>
         <h4>Music</h4><div class="row wrap">${btn('🎵 On', 'music', 'on', app.audio.musicOn() ? 'on' : '')}${btn('Off', 'music', 'off', app.audio.musicOn() ? '' : 'on')}</div>
         <h4>Graphics</h4><div class="row wrap">${[['auto', 'Automatic'], ['high', 'High'], ['medium', 'Medium'], ['low', 'Fast']].map(([v, n]) => btn(n, 'gfx', v, app.gfx.choice() === v ? 'on' : '')).join('')}</div><p><small>${app.gfx.fps()} frames per second now. Choose Fast if the game stutters.${app.mp && app.mp.lag() ? ' Connection delay: about ' + app.mp.lag() + ' ms.' : ''}</small></p>
         <h4>Save</h4><div class="row wrap">${btn('💾 Save game', 'save')}${btn('📂 Load saved game', 'askload')}${btn('⬇️ Export file', 'export')}${btn('⬆️ Import file', 'import')}${btn('🗑️ Reset', 'askreset')}</div><p><small>The game also saves itself every few seconds.</small></p>
@@ -3178,26 +2658,21 @@ body.building #hud{display:none}
       const act = (label, type, target, extra) => { const d = A.defs[type], why = d.check ? d.check(S, me, target, extra) : null; return { label, type, target, extra, why }; };
       if (t.kind === 'plot') {
         const p = LG.plotAt(S, t.i); if (!p) return null;
-        const soil = D.soils[LG.estate.soilOf(t.i, p)], ground = soil.e + ' ' + soil.n + (p.compost ? ' with compost (' + p.compost + ')' : '');
-        if (t.soil && !p.crop) return { title: 'Prepare the soil', note: 'Now: ' + ground + '. ' + soil.d, list: [act('🍂 Dig in compost (' + S.supplies.compost + ')', 'amend', t.i, 'compost'),
-          ...Object.entries(D.soils).map(([k, q]) => act(q.e + ' ' + q.n + ' (' + Object.entries(q.cost).map(([m, n]) => n + ' ' + D.materials[m].e).join(' ') + ')', 'amend', t.i, k)), { label: '↩ Back', open: { kind: 'plot', i: t.i } }] };
-        if (!p.crop) return { title: 'Empty plot', note: ground + '. ★ marks crops that like it.', list: [...Object.entries(D.crops).filter(([k, c]) => S.seeds[k] && (t.i < 100 || c.flower)).map(([k, c]) => act(`${c.e} ${c.n} (${S.seeds[k]})${c.soil === LG.estate.soilOf(t.i, p) ? ' ★' : ''}`, 'plant', t.i, k)), { label: '🪴 Prepare soil', open: { kind: 'plot', i: t.i, soil: true } }], empty: 'No seeds. Visit the seed shop.' };
+        if (!p.crop) return { title: 'Empty plot', note: 'Choose what to plant', list: Object.entries(D.crops).filter(([k, c]) => S.seeds[k] && (t.i < 100 || c.flower)).map(([k, c]) => act(`${c.e} ${c.n} (${S.seeds[k]})`, 'plant', t.i, k)), empty: 'No seeds. Visit the seed shop.' };
         const c = D.crops[p.crop];
-        if (p.dead) return { title: c.n + ' (dead)', note: ground, list: [act('🧹 Clear', 'clear', t.i)] };
-        const ill = p.sick && D.diseases[p.sick], note = `${ill ? ill.e + ' Sick with ' + ill.n.toLowerCase() + '! ' : ''}Growth ${Math.floor(Math.min(1, p.growth / c.grow) * 100)}% · Water ${Math.round(p.water)}% · Health ${Math.round(p.health)}% · ${ground}${LG.estate.suits(t.i, p) ? ', which it likes' : ', it prefers ' + D.soils[c.soil].n.toLowerCase()}${p.immune ? ' · protected' : ''}`;
-        const care = ill ? [act('🧴 Treat (' + S.supplies.remedy + ' remedy)', 'treat', t.i), act('🧹 Pull it up', 'clear', t.i)] : [];
-        return { title: c.e + ' ' + c.n, note, list: [...care, ...(p.growth >= c.grow ? [act('🧺 Harvest', 'harvest', t.i), act('🧺 Harvest all ripe', 'harvest', t.i, 'all')] : [act('💧 Water', 'water', t.i), act('💧 Water all dry plots', 'water', t.i, 'all'), act('💩 Fertilize', 'fertilize', t.i)])] };
+        if (p.dead) return { title: c.n + ' (dead)', list: [act('🧹 Clear', 'clear', t.i)] };
+        return { title: c.e + ' ' + c.n, note: `Growth ${Math.floor(Math.min(1, p.growth / c.grow) * 100)}% · Water ${Math.round(p.water)}% · Health ${Math.round(p.health)}%`, list: p.growth >= c.grow ? [act('🧺 Harvest', 'harvest', t.i), act('🧺 Harvest all ripe', 'harvest', t.i, 'all')] : [act('💧 Water', 'water', t.i), act('💧 Water all dry plots', 'water', t.i, 'all'), act('💩 Fertilize', 'fertilize', t.i)] };
       }
       if (t.kind === 'person' && t.who === bot) return { title: A.NAME[bot], note: doing(S, bot) + (S.chars[bot].thought ? ' — “' + S.chars[bot].thought + '”' : ''), list: [act('💬 Talk', 'talk'), act('🤗 Hug', 'hug'), act('💋 Kiss', 'kiss'), act('🧺 Picnic', 'date'), act('🗯️ Shout', 'yell'), ...(S.rel.argument ? [act('🕊️ Apologise', 'apologise')] : []), ...Object.keys(S.food).filter(k => S.food[k]).map(k => act('🎁 ' + LG.item(k).e, 'gift', k))] };
       if (t.kind === 'person') return { title: A.NAME[me] + ' (you)', note: doing(S, me), list: [act('🍽️ Eat', 'eat'), act('🥤 Drink', 'drink'), act('😴 Sleep', 'sleep'), act('🦶 Stomp', 'stomp'), act('🚶 Storm off', 'storm'), act('🌬️ Take a breath', 'calm')] };
-      if (t.kind === 'pet') { const p = S.pets.find(q => q.id === t.id); if (!p) return null; return { title: D.pets[p.type].e + ' ' + p.name, note: `${LG.estate.stageName(p)}${LG.estate.petStage(p) < 2 ? ' (' + Math.floor(p.age / D.petGrow.adult * 100) + '% grown)' : ''} · Happy ${Math.round(p.happiness)} · Food ${Math.round(p.hunger)} · Clean ${Math.round(p.clean)}`, list: [act('🎾 Play', 'playPet', p.id), act('🧽 Wash', 'washPet', p.id), ...(p.hasEgg ? [act('🥚 Collect egg', 'collect', p.id)] : [])] }; }
+      if (t.kind === 'pet') { const p = S.pets.find(q => q.id === t.id); if (!p) return null; return { title: D.pets[p.type].e + ' ' + p.name, note: `Happy ${Math.round(p.happiness)} · Food ${Math.round(p.hunger)} · Clean ${Math.round(p.clean)}`, list: [act('🎾 Play', 'playPet', p.id), act('🧽 Wash', 'washPet', p.id), ...(p.hasEgg ? [act('🥚 Collect egg', 'collect', p.id)] : [])] }; }
       if (t.kind === 'trough') return { title: 'Feeder', note: Math.floor(S.yard.feed) + ' portions', list: [act('🥣 Fill', 'fillFeed')] };
       if (t.kind === 'bowl') return { title: 'Water bowl', note: Math.round(S.yard.water) + '% full', list: [act('💧 Fill', 'fillWater')] };
       if (t.kind === 'lake') return { title: 'Lake', note: 'Chance of a bite right now: ' + Math.round(A.fishOdds(S) * 100) + '%', list: [act('🎣 Fish', 'fish'), act('🧺 Picnic', 'date')] };
       if (t.kind === 'bush') return { title: 'Berry bush', note: S.time >= S.bushes[t.i] && LG.clock(S).season !== 3 ? 'Ripe' : 'Bare for now', list: [act('🫐 Pick berries', 'forage', t.i)] };
       if (t.kind === 'furn') {
         const map = { bed: [['😴 Sleep', 'sleep']], bath: [['🛁 Bathe', 'bathe']], sofa: [['🛋️ Relax', 'relax']], table: [['🍽️ Eat', 'eat'], ['🧹 Tidy the house', 'clean']], counter: [['🍲 Cook', 'cook'], ['🥤 Drink water', 'drink']], fridge: [['🍽️ Eat', 'eat']], bench: [['🔨 Craft', 'craft']], shelf: [['🧹 Tidy the house', 'clean']] };
-        return { title: D.furniture.find(f => f.id === t.id).n, list: [...(map[t.id] || []).map(([n, k]) => act(n, k)), { label: '🎨 Redecorate', tab: 'decor' }] };
+        return { title: D.furniture.find(f => f.id === t.id).n, list: (map[t.id] || []).map(([n, k]) => act(n, k)) };
       }
       return null;
     }
@@ -3214,7 +2689,7 @@ body.building #hud{display:none}
       const card = (who, tabName, items) => `<button class="card" data-c="tab" data-a="${tabName}"><h3>${A.NAME[who]}${who === me ? ' <small class="you">you</small>' : S.coop ? ' <small class="you">player</small>' : ''} </h3><span class="moods">${flags(S.chars[who])}</span>${items.map(([n, v]) => bar(n, v)).join('')}<small>${esc(doing(S, who))}</small></button>`;
       html('hud', card(me, 'people', [['❤️', p.health], ['🍽️', p.hunger], ['💧', p.thirst], ['⚡', p.energy], ['😊', p.happiness]]) + card(bot, 'love', [['❤️', q.health], ['🍽️', q.hunger], ['😊', q.happiness], ['💞', LG.rel.score(S)]]));
       const tip = LG.ai.suggest(S);
-      html('quick', `${tip ? btn('💡 ' + esc(tip.why), 'suggest', '', 'tip') : ''}${app.mp && app.mp.active() ? btn('💬 Chat', 'chat', '', 'on') : ''}${p.act && p.act.type !== 'nap' ? btn('✋ Stop', 'stop', '', 'on') : ''}${p.y > 0.1 ? btn('⬇️ Go downstairs', 'downstairs', '', 'on') : ''}${btn('🍽️ Eat', 'act', 'eat')}${btn('🥤 Drink', 'act', 'drink')}${btn('😴 Sleep', 'act', 'sleep')}${btn('🛁 Bathe', 'act', 'bathe')}${btn('🍲 Cook', 'act', 'cook')}${btn('🛋️ Relax', 'act', 'relax')}${btn('🧹 Clean', 'act', 'clean')}`);
+      html('quick', `${tip ? btn('💡 ' + esc(tip.why), 'suggest', '', 'tip') : ''}${app.mp && app.mp.active() ? btn('💬 Chat', 'chat', '', 'on') : ''}${p.act && p.act.type !== 'nap' ? btn('✋ Stop', 'stop', '', 'on') : ''}${btn('🍽️ Eat', 'act', 'eat')}${btn('🥤 Drink', 'act', 'drink')}${btn('😴 Sleep', 'act', 'sleep')}${btn('🛁 Bathe', 'act', 'bathe')}${btn('🍲 Cook', 'act', 'cook')}${btn('🛋️ Relax', 'act', 'relax')}${btn('🧹 Clean', 'act', 'clean')}`);
       html('nav', [['people', '🧑‍🤝‍🧑', 'People'], ['love', '💞', 'Us'], ['bag', '🎒', 'Storage'], ['shop', '🛒', 'Shops'], ['build', '🔨', 'Build'], ['family', '👪', 'Family'], ['pets', '🐾', 'Animals'], ['world', '🗺️', 'World'], ['menu', '⚙️', 'Game']].map(([k, e, n]) => `<button data-c="tab" data-a="${k}" class="${tab === k ? 'on' : ''}"><span>${e}</span>${n}</button>`).join(''));
       // the top bar wraps on narrow screens, so everything under it follows its real height
       const head = document.querySelector('header').offsetHeight; if (head && head !== headH) { headH = head; document.documentElement.style.setProperty('--head', head + 'px'); }
@@ -3233,16 +2708,14 @@ body.building #hud{display:none}
       job: a => { if (job(a)) tab = null; }, extras: () => result(app.command('sellExtras')), sound: v => { app.audio.set(v === 'on'); app.audio.play('good'); },
       berries: () => { const i = ripeBush(app.state); if (i < 0) toast(A.defs.forage.check(app.state, app.state.player, 0) || 'No ripe bushes'); else if (run('forage', i)) tab = null; },
       tab: a => { tab = tab === a ? null : a || null; menu = null; }, closemenu: () => { menu = null; },
-      do: i => { const m = options(app.state, menu), o = m && m.list[+i]; if (!o) return; if (o.open) { menu = o.open; return; } if (o.tab) { if (o.bag) more.showBag(o.bag); tab = o.tab; menu = null; return; } if (o.cmd) { const [what, v] = o.cmd; more.home(what === 'unlock' ? { op: 'unlock', k: v } : { op: 'unplace', id: v }); menu = null; return; } if (run(o.type, o.target, o.extra)) { if (o.type === 'plant') app.state.selectedSeed = o.extra; menu = null; } },
+      do: i => { const m = options(app.state, menu), o = m && m.list[+i]; if (!o) return; if (o.cmd) { const [what, v] = o.cmd; more.home(what === 'unlock' ? { op: 'unlock', k: v } : { op: 'unplace', id: v }); menu = null; return; } if (run(o.type, o.target, o.extra)) { if (o.type === 'plant') app.state.selectedSeed = o.extra; menu = null; } },
       act: a => { if (run(a)) tab = null; }, stop: () => { const r = app.command('stop'); if (!r.ok) toast(r.msg); },
       eat: k => { if (run('eat', k)) tab = null; }, gift: k => { if (run('gift', k)) tab = null; },
       petact: a => { const [t, id] = a.split(':'); if (run(t, +id)) tab = null; },
       sell: a => { const [bag, k] = a.split(':'); result(app.command('sell', { bag, k })); }, buy: a => { const [kind, k] = a.split(':'); result(app.command('buy', { kind, k })); },
       seed: k => { app.state.selectedSeed = k; }, music: v => app.audio.setMusic(v === 'on'), gfx: v => app.gfx.set(v),
       speed: v => { app.speed = +v; }, focus: k => { app.world.focus(k); tab = null; }, follow: k => { app.world.view.follow = k; app.world.view.rad = 14; tab = null; },
-      downstairs: () => { const t = LG.estate.groundTarget(app.state, app.state.player); if (t) run('walk', t); else toast('There are no stairs down'); },
-      voice: v => { app.voice.set(v === 'on'); app.voice.line('Liqah: “Hello!”'); },
-      go: k => { const p = D.places[k], t = { meadow: { x: 8, z: -26 }, house: { x: -6, z: -5.5 }, garden: { x: 8, z: 1 }, pets: { x: -10, z: 5.5 }, picnic: { x: 7.4, z: 7 }, forest: { x: -25, z: 1 }, orchard: { x: 22.5, z: -3 }, flowers: { x: 23, z: 9 }, build: { x: 0, z: 16.8 } }[k]; if (p && run('walk', t)) { app.world.view.follow = app.state.player; tab = null; } },
+      go: k => { const p = D.places[k], t = { house: { x: -6, z: -5.5 }, garden: { x: 8, z: 1 }, pets: { x: -10, z: 5.5 }, picnic: { x: 7.4, z: 7 }, forest: { x: -25, z: 1 }, orchard: { x: 22.5, z: -3 }, flowers: { x: 23, z: 9 }, build: { x: 0, z: 16.8 } }[k]; if (p && run('walk', t)) { app.world.view.follow = app.state.player; tab = null; } },
       choose: w => { closeModal(); menu = null; tab = null; app.choose(w); },
       difficulty: k => { app.state.difficulty = k; app.save(); toast('Difficulty: ' + D.difficulty[k].n); }, look: k => { result(app.command('look', { scarf: k === 'scarf' })); },
       save: () => toast(app.manualSave() ? 'Game saved' : 'Could not save in this browser'),
@@ -3263,7 +2736,6 @@ body.building #hud{display:none}
     ['pointerup', 'pointercancel'].forEach(n => document.addEventListener(n, () => setTimeout(() => holding = false, 60)));
     $('file').addEventListener('change', e => { const f = e.target.files[0]; e.target.value = ''; if (f) f.text().then(t => { toast(app.import(t) ? 'Save imported' : 'That file is not a valid save'); render(); }); });
 
-    say.quiet = m => { const t = $('say'); t.textContent = m; t.hidden = false; clearTimeout(sayT); sayT = setTimeout(() => t.hidden = true, 4000); };
     const api = { register: add => Object.assign(cmds, add), render: () => { if (!holding) render(); }, toast, say, modal, closeModal, openMenu, run, btn, esc, close: () => { tab = null; menu = null; render(); } };
     more = LG.ui2.create(app, api, { bar, html, closePanel: () => { tab = null; menu = null; }, openTab: t => { tab = t; menu = null; } });
     api.build = more;
@@ -3330,7 +2802,7 @@ body.building #hud{display:none}
 (function (LG) {
   'use strict';
   const D = LG.data, A = LG.actions, E = LG.economy, St = LG.state;
-  const PROTOCOL = 3, TICK_MS = 100, FULL_MS = 1000, SLOW_MS = 4000, PING_MS = 600, BEHIND = 45, LEAD_MAX = 700, TIMEOUT_MS = 7000, CHAT_MAX = 140;
+  const PROTOCOL = 2, TICK_MS = 100, FULL_MS = 1000, SLOW_MS = 4000, PING_MS = 600, BEHIND = 45, LEAD_MAX = 700, TIMEOUT_MS = 7000, CHAT_MAX = 140;
   const own = (o, k) => typeof k === 'string' && Object.prototype.hasOwnProperty.call(o, k);
   const no = msg => ({ ok: false, msg });
   const cleanText = t => String(t || '').replace(/[\u0000-\u001f\u007f]/g, ' ').trim().slice(0, CHAT_MAX);
@@ -3348,15 +2820,13 @@ body.building #hud{display:none}
       let target, extra;
       const index = n => Number.isInteger(n) && !!LG.plotAt(S, n);
       const int = n => Number.isInteger(n) && n >= 0;
-      if (type === 'walk') { const t = a.target; if (!t || !Number.isFinite(t.x) || !Number.isFinite(t.z) || t.y !== undefined && !Number.isFinite(t.y) || LG.nav.blocked(t.x, t.z, t.y)) return no('Cannot walk there'); target = { x: t.x, z: t.z, y: LG.nav.level(t.y) * D.grid.storey }; }
+      if (type === 'walk') { const t = a.target; if (!t || !Number.isFinite(t.x) || !Number.isFinite(t.z) || LG.nav.blocked(t.x, t.z)) return no('Cannot walk there'); target = { x: t.x, z: t.z }; }
       else if (type === 'eat') { if (a.target != null) { if (!own(S.food, a.target)) return no('Unknown food'); target = a.target; } }
       else if (type === 'gift') { if (!own(S.food, a.target)) return no('Unknown gift'); target = a.target; }
       else if (['gather', 'waterTree', 'pickTree', 'felltree'].includes(type)) { if (!int(a.target)) return no('Nothing there'); target = a.target; }
       else if (type === 'plantTree') { if (!int(a.target) || !own(D.fruits, a.extra)) return no('No sapling'); target = a.target; extra = a.extra; }
       else if (['feedKid', 'washKid', 'playKid', 'teachKid', 'tuckKid', 'bunk', 'lounge', 'study', 'soak'].includes(type)) { if (!int(a.target)) return no('Nothing there'); target = a.target; }
-      else if (type === 'bridge') { if (!int(a.target) || !D.bridges[a.target]) return no('No bridge site there'); target = a.target; }
-      else if (type === 'amend') { if (!index(a.target) || !(a.extra === 'compost' || own(D.soils, a.extra))) return no('Unknown soil'); target = a.target; extra = a.extra; }
-      else if (['plant', 'water', 'harvest', 'clear', 'fertilize', 'treat'].includes(type)) { if (!index(a.target)) return no('No such plot'); target = a.target; if (type === 'plant' && a.extra != null) { if (!own(D.crops, a.extra)) return no('Unknown seed'); extra = a.extra; } else if (a.extra === 'all' && (type === 'water' || type === 'harvest')) extra = 'all'; }
+      else if (['plant', 'water', 'harvest', 'clear', 'fertilize'].includes(type)) { if (!index(a.target)) return no('No such plot'); target = a.target; if (type === 'plant' && a.extra != null) { if (!own(D.crops, a.extra)) return no('Unknown seed'); extra = a.extra; } else if (a.extra === 'all' && (type === 'water' || type === 'harvest')) extra = 'all'; }
       else if (type === 'forage') { if (!Number.isInteger(a.target) || !D.bushes[a.target]) return no('No such bush'); target = a.target; }
       else if (['playPet', 'washPet', 'collect'].includes(type)) { if (!Number.isInteger(a.target)) return no('No such animal'); target = a.target; }
       return A.start(S, who, type, target, extra);
@@ -3381,11 +2851,11 @@ body.building #hud{display:none}
     const p = S.chars[who];
     if (!p.alive || S.gameOver || (p.act && p.act.type === 'nap')) return false;
     if (![m.x, m.z, m.rot].every(Number.isFinite)) return false;
-    const to = { x: m.x, z: m.z, y: p.y || 0 }, reach = 0.9 + 5 * Math.min(1, Math.max(0, elapsedMs) / 1000);
-    if (LG.dist(p, to) > reach || LG.nav.blocked(to.x, to.z, to.y)) return false;
-    const stuck = LG.nav.blocked(p.x, p.z, p.y) && LG.dist(p, to) < 0.9; // a walk can end grazing a corner; let them step out
-    const via = c => LG.nav.clear(p, c, to.y) && LG.nav.clear(c, to, to.y); // keyboard movement slides along one axis at a time
-    if (!stuck && !LG.nav.clear(p, to, to.y) && !via({ x: to.x, z: p.z }) && !via({ x: p.x, z: to.z })) return false;
+    const to = { x: m.x, z: m.z }, reach = 0.9 + 5 * Math.min(1, Math.max(0, elapsedMs) / 1000);
+    if (LG.dist(p, to) > reach || LG.nav.blocked(to.x, to.z)) return false;
+    const stuck = LG.nav.blocked(p.x, p.z) && LG.dist(p, to) < 0.9; // a walk can end grazing a corner; let them step out
+    const via = c => LG.nav.clear(p, c) && LG.nav.clear(c, to); // keyboard movement slides along one axis at a time
+    if (!stuck && !LG.nav.clear(p, to) && !via({ x: to.x, z: p.z }) && !via({ x: p.x, z: to.z })) return false;
     A.stop(S, who); p.x = to.x; p.z = to.z; p.rot = m.rot;
     return true;
   }
@@ -3436,9 +2906,9 @@ body.building #hud{display:none}
 
   /* Between full snapshots only the things that move are sent: a few hundred bytes instead of several thousand. */
   const r2 = v => Math.round(v * 100) / 100;
-  const slimAct = a => a && { type: a.type, stage: a.stage, run: a.run, t: r2(a.t), path: a.path.slice(0, 10).map(q => q.y === undefined ? { x: r2(q.x), z: r2(q.z) } : { x: r2(q.x), z: r2(q.z), y: r2(q.y) }), target: a.target, extra: a.extra, social: a.social, face: a.face };
+  const slimAct = a => a && { type: a.type, stage: a.stage, run: a.run, t: r2(a.t), path: a.path.slice(0, 10).map(q => ({ x: r2(q.x), z: r2(q.z) })), target: a.target, extra: a.extra, social: a.social, face: a.face };
   function light(S) {
-    const who = c => [r2(c.x), r2(c.z), r2(c.rot), slimAct(c.act), r2(c.y || 0)];
+    const who = c => [r2(c.x), r2(c.z), r2(c.rot), slimAct(c.act)];
     return { time: r2(S.time), c: { h: who(S.chars.h), l: who(S.chars.l) }, p: S.pets.map(p => [p.id, r2(p.x), r2(p.z), r2(p.rot), p.mode, r2(p.tx), r2(p.tz)]),
       k: (S.kids || []).map(k => [k.id, r2(k.x), r2(k.z), r2(k.rot), k.mode, r2(k.tx), r2(k.tz)]) };
   }
@@ -3447,7 +2917,7 @@ body.building #hud{display:none}
     S.time = d.time;
     for (const w of ['h', 'l']) {
       const v = d.c[w], p = S.chars[w]; if (!Array.isArray(v) || !v.slice(0, 3).every(Number.isFinite)) return false;
-      p.x = v[0]; p.z = v[1]; p.rot = v[2]; p.act = St.liveAct(v[3]); p.y = Number.isFinite(v[4]) ? v[4] : 0;
+      p.x = v[0]; p.z = v[1]; p.rot = v[2]; p.act = St.liveAct(v[3]);
     }
     for (const [list, rows] of [[S.pets, d.p], [S.kids || [], d.k]]) (Array.isArray(rows) ? rows : []).forEach(v => {
       const o = list.find(q => q.id === v[0]); if (o && [v[1], v[2], v[3], v[5], v[6]].every(Number.isFinite)) Object.assign(o, { x: v[1], z: v[2], rot: v[3], mode: String(v[4]), tx: v[5], tz: v[6] });
@@ -3460,9 +2930,9 @@ body.building #hud{display:none}
 
   /* Where is a walking character *now*, given where it was `ms` ago? Follows the same path rules as the host. */
   function ahead(p, act, ms, speed) {
-    const q = { x: p.x, z: p.z, y: p.y || 0, rot: p.rot, energy: p.energy, hunger: p.hunger, health: p.health, depressed: p.depressed };
+    const q = { x: p.x, z: p.z, rot: p.rot, energy: p.energy, hunger: p.hunger, health: p.health, depressed: p.depressed };
     A.move(q, { run: act.run, walked: 0, path: act.path.slice() }, Math.max(0, ms) / 1000 * D.MIN_PER_SEC * speed);
-    return { x: q.x, z: q.z, y: q.y, rot: q.rot };
+    return { x: q.x, z: q.z, rot: q.rot };
   }
 
   /* hooks: state(), speed(), onPeer(connected), onChat(text), onStatus() */
@@ -3865,7 +3335,6 @@ body.building #hud{display:none}
     const audio = app.audio = LG.audio.create(store);
     ['pointerdown', 'keydown'].forEach(n => addEventListener(n, () => audio.unlock()));
     document.addEventListener('visibilitychange', () => audio.pause(document.hidden));
-    app.voice = LG.voice.create(store, audio);
     const ui = LG.ui.create(app);
     const mp = app.mp = LG.multiplayer.create(app, ui, store);
     app.swap = swap; app.over = over;
@@ -3908,8 +3377,8 @@ body.building #hud{display:none}
       if (!pts.delete(e.pointerId) || e.type === 'pointercancel' || moved > 8 || pts.size) return;
       if (ui.build.building()) { const g = app.world.ground(e.clientX, e.clientY); if (g) { ui.build.tap(g); ui.render(); } return; }
       const t = app.world.pick(e.clientX, e.clientY); if (!t) return;
-      if (t.kind === 'ground') { ui.close(); if (!LG.nav.blocked(t.x, t.z, t.y)) ui.run('walk', { x: t.x, z: t.z, y: t.y || 0 }); }
-      else { if (t.kind === 'pet') { const q = app.state.pets.find(p => p.id === t.id); if (q) audio.animal(q.type, LG.estate.petSize(q)); } ui.openMenu(t); }
+      if (t.kind === 'ground') { ui.close(); if (!LG.nav.blocked(t.x, t.z)) ui.run('walk', { x: t.x, z: t.z }); }
+      else ui.openMenu(t);
     };
     canvas.addEventListener('pointerup', up); canvas.addEventListener('pointercancel', up);
     canvas.addEventListener('wheel', e => { app.world.zoom(Math.exp(e.deltaY * 0.001)); e.preventDefault(); }, { passive: false });
@@ -3931,7 +3400,7 @@ body.building #hud{display:none}
       const th = app.world.view.th, x = (ix * Math.cos(th) + iz * Math.sin(th)) / n, z = (-ix * Math.sin(th) + iz * Math.cos(th)) / n;
       LG.actions.stop(S, me);
       const step = dt * (p.energy < 20 || p.hunger < 15 ? 1.9 : 3.2), nx = p.x + x * step, nz = p.z + z * step;
-      if (!LG.nav.blocked(nx, p.z, p.y)) p.x = nx; if (!LG.nav.blocked(p.x, nz, p.y)) p.z = nz;
+      if (!LG.nav.blocked(nx, p.z)) p.x = nx; if (!LG.nav.blocked(p.x, nz)) p.z = nz;
       p.rot = Math.atan2(x, z); app.world.people[me].manual = 0.1; app.world.view.follow = me; mp.drove(p);
     }
 
@@ -3963,8 +3432,8 @@ body.building #hud{display:none}
           if (app.speed && mp.simulates() && (mp.active() || $('modal').hidden)) LG.sim.advance(app.state, dt * LG.data.MIN_PER_SEC * app.speed);
           drive(dt); gfx.frame(now); LG.homestead.sync(app.state);
           const anims = app.world.update(app.state, t, dt, mp.poses());
-          for (const w in tags) { const r = app.world.people[w].root.position, s = app.world.screen(r.x, r.y + (anims[w] === 'sleep' ? 1.5 : 2.3), r.z), el = tags[w]; el.hidden = !s.ok; el.style.transform = `translate(${s.x}px,${s.y}px) translate(-50%,-100%)`; const a = app.state.chars[w].act, words = mp.bubble(w); el.classList.toggle('talking', !!words); el.textContent = (w === 'h' ? 'Hamdhan' : 'Liqah') + (words ? ': ' + words : '') + (anims[w] === 'yell' || anims[w] === 'stomp' || app.state.chars[w].temper >= 70 && anims[w] !== 'sleep' ? ' 💢' : '') + (anims[w] === 'sleep' ? ' 💤' : anims[w] === 'hug' || anims[w] === 'kiss' ? ' 💕' : anims[w] === 'eat' ? ' 🍽️' : a && a.type === 'nap' ? ' 😵' : ''); }
-          uiT -= dt; if (uiT <= 0) { uiT = 0.35; ui.render(); audio.ambient(app.state); app.voice.watch(app.state, ui.say.quiet); }
+          for (const w in tags) { const r = app.world.people[w].root.position, s = app.world.screen(r.x, anims[w] === 'sleep' ? 1.5 : 2.3, r.z), el = tags[w]; el.hidden = !s.ok; el.style.transform = `translate(${s.x}px,${s.y}px) translate(-50%,-100%)`; const a = app.state.chars[w].act, words = mp.bubble(w); el.classList.toggle('talking', !!words); el.textContent = (w === 'h' ? 'Hamdhan' : 'Liqah') + (words ? ': ' + words : '') + (anims[w] === 'yell' || anims[w] === 'stomp' || app.state.chars[w].temper >= 70 && anims[w] !== 'sleep' ? ' 💢' : '') + (anims[w] === 'sleep' ? ' 💤' : anims[w] === 'hug' || anims[w] === 'kiss' ? ' 💕' : anims[w] === 'eat' ? ' 🍽️' : a && a.type === 'nap' ? ' 😵' : ''); }
+          uiT -= dt; if (uiT <= 0) { uiT = 0.35; ui.render(); audio.ambient(app.state); }
         }
       } catch (e) { console.error(e); fail('Something went wrong: ' + e.message + ' — reload to continue from your last save.'); return; }
       requestAnimationFrame(frame);

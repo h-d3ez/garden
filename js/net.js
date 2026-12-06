@@ -3,7 +3,7 @@
 (function (LG) {
   'use strict';
   const D = LG.data, A = LG.actions, E = LG.economy, St = LG.state;
-  const PROTOCOL = 3, TICK_MS = 100, FULL_MS = 1000, SLOW_MS = 4000, PING_MS = 600, BEHIND = 45, LEAD_MAX = 700, TIMEOUT_MS = 7000, CHAT_MAX = 140;
+  const PROTOCOL = 2, TICK_MS = 100, FULL_MS = 1000, SLOW_MS = 4000, PING_MS = 600, BEHIND = 45, LEAD_MAX = 700, TIMEOUT_MS = 7000, CHAT_MAX = 140;
   const own = (o, k) => typeof k === 'string' && Object.prototype.hasOwnProperty.call(o, k);
   const no = msg => ({ ok: false, msg });
   const cleanText = t => String(t || '').replace(/[\u0000-\u001f\u007f]/g, ' ').trim().slice(0, CHAT_MAX);
@@ -21,15 +21,13 @@
       let target, extra;
       const index = n => Number.isInteger(n) && !!LG.plotAt(S, n);
       const int = n => Number.isInteger(n) && n >= 0;
-      if (type === 'walk') { const t = a.target; if (!t || !Number.isFinite(t.x) || !Number.isFinite(t.z) || t.y !== undefined && !Number.isFinite(t.y) || LG.nav.blocked(t.x, t.z, t.y)) return no('Cannot walk there'); target = { x: t.x, z: t.z, y: LG.nav.level(t.y) * D.grid.storey }; }
+      if (type === 'walk') { const t = a.target; if (!t || !Number.isFinite(t.x) || !Number.isFinite(t.z) || LG.nav.blocked(t.x, t.z)) return no('Cannot walk there'); target = { x: t.x, z: t.z }; }
       else if (type === 'eat') { if (a.target != null) { if (!own(S.food, a.target)) return no('Unknown food'); target = a.target; } }
       else if (type === 'gift') { if (!own(S.food, a.target)) return no('Unknown gift'); target = a.target; }
       else if (['gather', 'waterTree', 'pickTree', 'felltree'].includes(type)) { if (!int(a.target)) return no('Nothing there'); target = a.target; }
       else if (type === 'plantTree') { if (!int(a.target) || !own(D.fruits, a.extra)) return no('No sapling'); target = a.target; extra = a.extra; }
       else if (['feedKid', 'washKid', 'playKid', 'teachKid', 'tuckKid', 'bunk', 'lounge', 'study', 'soak'].includes(type)) { if (!int(a.target)) return no('Nothing there'); target = a.target; }
-      else if (type === 'bridge') { if (!int(a.target) || !D.bridges[a.target]) return no('No bridge site there'); target = a.target; }
-      else if (type === 'amend') { if (!index(a.target) || !(a.extra === 'compost' || own(D.soils, a.extra))) return no('Unknown soil'); target = a.target; extra = a.extra; }
-      else if (['plant', 'water', 'harvest', 'clear', 'fertilize', 'treat'].includes(type)) { if (!index(a.target)) return no('No such plot'); target = a.target; if (type === 'plant' && a.extra != null) { if (!own(D.crops, a.extra)) return no('Unknown seed'); extra = a.extra; } else if (a.extra === 'all' && (type === 'water' || type === 'harvest')) extra = 'all'; }
+      else if (['plant', 'water', 'harvest', 'clear', 'fertilize'].includes(type)) { if (!index(a.target)) return no('No such plot'); target = a.target; if (type === 'plant' && a.extra != null) { if (!own(D.crops, a.extra)) return no('Unknown seed'); extra = a.extra; } else if (a.extra === 'all' && (type === 'water' || type === 'harvest')) extra = 'all'; }
       else if (type === 'forage') { if (!Number.isInteger(a.target) || !D.bushes[a.target]) return no('No such bush'); target = a.target; }
       else if (['playPet', 'washPet', 'collect'].includes(type)) { if (!Number.isInteger(a.target)) return no('No such animal'); target = a.target; }
       return A.start(S, who, type, target, extra);
@@ -54,11 +52,11 @@
     const p = S.chars[who];
     if (!p.alive || S.gameOver || (p.act && p.act.type === 'nap')) return false;
     if (![m.x, m.z, m.rot].every(Number.isFinite)) return false;
-    const to = { x: m.x, z: m.z, y: p.y || 0 }, reach = 0.9 + 5 * Math.min(1, Math.max(0, elapsedMs) / 1000);
-    if (LG.dist(p, to) > reach || LG.nav.blocked(to.x, to.z, to.y)) return false;
-    const stuck = LG.nav.blocked(p.x, p.z, p.y) && LG.dist(p, to) < 0.9; // a walk can end grazing a corner; let them step out
-    const via = c => LG.nav.clear(p, c, to.y) && LG.nav.clear(c, to, to.y); // keyboard movement slides along one axis at a time
-    if (!stuck && !LG.nav.clear(p, to, to.y) && !via({ x: to.x, z: p.z }) && !via({ x: p.x, z: to.z })) return false;
+    const to = { x: m.x, z: m.z }, reach = 0.9 + 5 * Math.min(1, Math.max(0, elapsedMs) / 1000);
+    if (LG.dist(p, to) > reach || LG.nav.blocked(to.x, to.z)) return false;
+    const stuck = LG.nav.blocked(p.x, p.z) && LG.dist(p, to) < 0.9; // a walk can end grazing a corner; let them step out
+    const via = c => LG.nav.clear(p, c) && LG.nav.clear(c, to); // keyboard movement slides along one axis at a time
+    if (!stuck && !LG.nav.clear(p, to) && !via({ x: to.x, z: p.z }) && !via({ x: p.x, z: to.z })) return false;
     A.stop(S, who); p.x = to.x; p.z = to.z; p.rot = m.rot;
     return true;
   }
@@ -109,9 +107,9 @@
 
   /* Between full snapshots only the things that move are sent: a few hundred bytes instead of several thousand. */
   const r2 = v => Math.round(v * 100) / 100;
-  const slimAct = a => a && { type: a.type, stage: a.stage, run: a.run, t: r2(a.t), path: a.path.slice(0, 10).map(q => q.y === undefined ? { x: r2(q.x), z: r2(q.z) } : { x: r2(q.x), z: r2(q.z), y: r2(q.y) }), target: a.target, extra: a.extra, social: a.social, face: a.face };
+  const slimAct = a => a && { type: a.type, stage: a.stage, run: a.run, t: r2(a.t), path: a.path.slice(0, 10).map(q => ({ x: r2(q.x), z: r2(q.z) })), target: a.target, extra: a.extra, social: a.social, face: a.face };
   function light(S) {
-    const who = c => [r2(c.x), r2(c.z), r2(c.rot), slimAct(c.act), r2(c.y || 0)];
+    const who = c => [r2(c.x), r2(c.z), r2(c.rot), slimAct(c.act)];
     return { time: r2(S.time), c: { h: who(S.chars.h), l: who(S.chars.l) }, p: S.pets.map(p => [p.id, r2(p.x), r2(p.z), r2(p.rot), p.mode, r2(p.tx), r2(p.tz)]),
       k: (S.kids || []).map(k => [k.id, r2(k.x), r2(k.z), r2(k.rot), k.mode, r2(k.tx), r2(k.tz)]) };
   }
@@ -120,7 +118,7 @@
     S.time = d.time;
     for (const w of ['h', 'l']) {
       const v = d.c[w], p = S.chars[w]; if (!Array.isArray(v) || !v.slice(0, 3).every(Number.isFinite)) return false;
-      p.x = v[0]; p.z = v[1]; p.rot = v[2]; p.act = St.liveAct(v[3]); p.y = Number.isFinite(v[4]) ? v[4] : 0;
+      p.x = v[0]; p.z = v[1]; p.rot = v[2]; p.act = St.liveAct(v[3]);
     }
     for (const [list, rows] of [[S.pets, d.p], [S.kids || [], d.k]]) (Array.isArray(rows) ? rows : []).forEach(v => {
       const o = list.find(q => q.id === v[0]); if (o && [v[1], v[2], v[3], v[5], v[6]].every(Number.isFinite)) Object.assign(o, { x: v[1], z: v[2], rot: v[3], mode: String(v[4]), tx: v[5], tz: v[6] });
@@ -133,9 +131,9 @@
 
   /* Where is a walking character *now*, given where it was `ms` ago? Follows the same path rules as the host. */
   function ahead(p, act, ms, speed) {
-    const q = { x: p.x, z: p.z, y: p.y || 0, rot: p.rot, energy: p.energy, hunger: p.hunger, health: p.health, depressed: p.depressed };
+    const q = { x: p.x, z: p.z, rot: p.rot, energy: p.energy, hunger: p.hunger, health: p.health, depressed: p.depressed };
     A.move(q, { run: act.run, walked: 0, path: act.path.slice() }, Math.max(0, ms) / 1000 * D.MIN_PER_SEC * speed);
-    return { x: q.x, z: q.z, y: q.y, rot: q.rot };
+    return { x: q.x, z: q.z, rot: q.rot };
   }
 
   /* hooks: state(), speed(), onPeer(connected), onChat(text), onStatus() */

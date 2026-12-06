@@ -1,6 +1,6 @@
 /* Headless simulation tests:  node --test tests/ */
 const test = require('node:test'), assert = require('node:assert');
-for (const f of ['data', 'util', 'catalog', 'state', 'nav', 'economy', 'relationship', 'actions', 'homestead', 'estate', 'ai', 'sim']) require('../js/' + f + '.js');
+for (const f of ['data', 'util', 'catalog', 'state', 'nav', 'economy', 'relationship', 'actions', 'homestead', 'ai', 'sim']) require('../js/' + f + '.js');
 const LG = globalThis.LG, D = LG.data;
 const fresh = (d = 'normal') => LG.state.create(d, 12345);
 const mem = () => { const m = new Map(); return { getItem: k => m.has(k) ? m.get(k) : null, setItem: (k, v) => m.set(k, String(v)), removeItem: k => m.delete(k) }; };
