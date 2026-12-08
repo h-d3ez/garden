@@ -9,7 +9,7 @@ function start(port = Number(process.env.PORT) || 8787) {
   const relay = createRelay(), dist = path.join(__dirname, '..', 'dist');
   const server = http.createServer((req, res) => {
     const p = new URL(req.url, 'http://x').pathname;
-    const file = p === '/' ? 'index.html' : p === '/liqahs-garden.html' ? 'liqahs-garden.html' : null;
+    const file = p === '/' ? 'index.html' : p === '/our-garden.html' ? 'our-garden.html' : null;
     if (!file) { res.writeHead(404); return res.end('Not found'); }
     fs.readFile(path.join(dist, file), (e, d) => { if (e) { res.writeHead(500); return res.end('Run: node build.js'); } res.writeHead(200, { 'content-type': 'text/html; charset=utf-8', 'cache-control': 'no-store' }); res.end(d); });
   });
@@ -19,5 +19,5 @@ function start(port = Number(process.env.PORT) || 8787) {
   });
   return new Promise(done => server.listen(port, () => done(server)));
 }
-if (require.main === module) start().then(s => console.log('Liqah’s Garden on http://localhost:' + s.address().port));
+if (require.main === module) start().then(s => console.log('Our Garden on http://localhost:' + s.address().port));
 module.exports = { start };

@@ -15,42 +15,39 @@
   const group = (parent, x = 0, y = 0, z = 0) => { const g = new THREE.Group(); g.position.set(x, y, z); parent.add(g); return g; };
   const arc = () => G('arc', () => new THREE.TorusGeometry(0.055, 0.012, 6, 12, Math.PI));
 
-  function person(who, scarf) {
-    const her = who === 'l';
-    const skin = her ? 0xc68c68 : 0xb07a55, hair = her ? 0x2b1b17 : 0x1e1a24, top = her ? 0xec6a8f : 0x4a90d9, low = her ? 0xc9507a : 0x2d3a5a;
+  const hex = c => parseInt(String(c).slice(1), 16) || 0;
+  /* mix two colours: t = 0 gives a, t = 1 gives b */
+  const blend = (a, b, t) => [16, 8, 0].reduce((n, s) => n | Math.round((a >> s & 255) * (1 - t) + (b >> s & 255) * t) << s, 0);
+  /* who: whose state animates it; look: { skinTone, hairStyle, hairColor, outfitColor } */
+  function person(who, look) {
+    const skin = hex(look.skinTone), hair = hex(look.hairColor), top = hex(look.outfitColor), low = blend(top, 0x1b1730, 0.45), style = look.hairStyle;
     const root = new THREE.Group(), body = group(root);
-    const topM = new THREE.MeshLambertMaterial({ color: top }), shoeM = new THREE.MeshLambertMaterial({ color: her ? 0x7a3f55 : 0x5a3b28 });
-    const legs = [-1, 1].map(s => { const p = group(body, s * 0.12, 0.6, 0); part(p, cyl(0.085, 0.07, 0.55), her ? skin : low, 0, -0.28, 0); part(p, box(0.15, 0.09, 0.24), shoeM, 0, -0.555, 0.04); return p; });
-    if (her) { part(body, cyl(0.2, 0.43, 0.55, 18), topM, 0, 0.68, 0); part(body, cyl(0.2, 0.22, 0.38, 16), topM, 0, 1.08, 0); part(body, cyl(0.225, 0.225, 0.06, 16), 0xfff0c9, 0, 0.94, 0); }
-    else { part(body, cyl(0.24, 0.29, 0.62, 16), topM, 0, 0.92, 0); part(body, cyl(0.295, 0.295, 0.09, 16), low, 0, 0.62, 0); }
-    const arms = [-1, 1].map(s => { const p = group(body, s * (her ? 0.25 : 0.31), 1.18, 0); part(p, cyl(0.072, 0.065, 0.22), topM, 0, -0.1, 0); part(p, cyl(0.058, 0.05, 0.32), skin, 0, -0.34, 0); part(p, sph(0.065, 8, 8), skin, 0, -0.52, 0); p.rotation.z = s * 0.14; return p; });
+    const shoe = blend(low, 0x3a2418, 0.6), topM = new THREE.MeshLambertMaterial({ color: top }), shoeM = new THREE.MeshLambertMaterial({ color: shoe });
+    const legs = [-1, 1].map(s => { const p = group(body, s * 0.12, 0.6, 0); part(p, cyl(0.085, 0.07, 0.55), low, 0, -0.28, 0); part(p, box(0.15, 0.09, 0.24), shoeM, 0, -0.555, 0.04); return p; });
+    part(body, cyl(0.23, 0.31, 0.62, 16), topM, 0, 0.92, 0); part(body, cyl(0.315, 0.315, 0.07, 16), low, 0, 0.63, 0);
+    const arms = [-1, 1].map(s => { const p = group(body, s * 0.3, 1.18, 0); part(p, cyl(0.072, 0.065, 0.22), topM, 0, -0.1, 0); part(p, cyl(0.058, 0.05, 0.32), skin, 0, -0.34, 0); part(p, sph(0.065, 8, 8), skin, 0, -0.52, 0); p.rotation.z = s * 0.14; return p; });
     const head = group(body, 0, 1.52, 0);
     part(head, cyl(0.07, 0.08, 0.12), skin, 0, -0.22, 0);
     part(head, sph(0.26, 22, 18), skin);
-    const eyes = [-1, 1].map(s => { const e = group(head, s * 0.095, 0.025, 0.232); part(e, sph(0.047, 10, 10), 0xffffff).scale.set(1, 1.15, 0.5); part(e, sph(0.027, 8, 8), her ? 0x4a2c1c : 0x231812, 0, 0, 0.022); part(e, sph(0.008, 6, 6), 0xffffff, 0.01, 0.012, 0.047); if (her) part(e, box(0.1, 0.012, 0.02), hair, 0, 0.058, 0.018); return e; });
+    const eyes = [-1, 1].map(s => { const e = group(head, s * 0.095, 0.025, 0.232); part(e, sph(0.047, 10, 10), 0xffffff).scale.set(1, 1.15, 0.5); part(e, sph(0.027, 8, 8), 0x2b1b17, 0, 0, 0.022); part(e, sph(0.008, 6, 6), 0xffffff, 0.01, 0.012, 0.047); return e; });
     const brows = [-1, 1].map(s => part(head, box(0.085, 0.016, 0.02), hair, s * 0.095, 0.115, 0.242));
     part(head, sph(0.028, 8, 8), skin, 0, -0.045, 0.262);
-    [-1, 1].forEach(s => part(head, sph(0.035, 8, 8), her ? 0xd9776f : 0xa86a50, s * 0.15, -0.065, 0.2).scale.set(1, 0.6, 0.35));
+    [-1, 1].forEach(s => part(head, sph(0.035, 8, 8), blend(skin, 0xd9534f, 0.35), s * 0.15, -0.065, 0.2).scale.set(1, 0.6, 0.35));
     const mouth = { smile: part(head, arc(), 0x8a2f3c, 0, -0.095, 0.242), frown: part(head, arc(), 0x8a2f3c, 0, -0.14, 0.236), open: part(head, sph(0.036, 10, 8), 0x6e2430, 0, -0.115, 0.232), flat: part(head, box(0.085, 0.014, 0.02), 0x8a2f3c, 0, -0.115, 0.242) };
     mouth.smile.rotation.z = Math.PI;
-    const looks = {};
-    if (her) {
-      const h = looks.hair = group(head);
-      part(h, G('lhair', () => new THREE.SphereGeometry(0.285, 22, 14, 0, Math.PI * 2, 0, 1.12)), hair, 0, 0.015, -0.012);
-      part(h, sph(0.27, 18, 14), hair, 0, -0.02, -0.075).scale.set(1.06, 1.08, 0.86);
-      part(h, cyl(0.22, 0.15, 0.48, 16), hair, 0, -0.27, -0.15).scale.z = 0.55;
-      [-1, 1].forEach(s => part(h, sph(0.085, 10, 10), hair, s * 0.225, -0.1, 0.03).scale.set(0.65, 2, 0.8));
-      part(h, sph(0.055, 8, 8), 0xffd666, 0.19, 0.2, 0.12);
-      const s = looks.scarf = group(head);
-      part(s, G('scarfcap', () => new THREE.SphereGeometry(0.295, 22, 16, 0, Math.PI * 2, 0, 1.08)), 0xf4a9bd, 0, 0.012, -0.012);
-      part(s, G('scarfback', () => new THREE.SphereGeometry(0.295, 22, 16, Math.PI * 0.78, Math.PI * 1.44, 0.9, 1.65)), new THREE.MeshLambertMaterial({ color: 0xf4a9bd, side: THREE.DoubleSide }), 0, 0.012, -0.012);
-      part(s, cyl(0.14, 0.33, 0.34, 18), 0xf4a9bd, 0, -0.33, -0.01);
+    const looks = { hair: group(head) }, h = looks.hair;
+    const cap = () => part(h, G('cap', () => new THREE.SphereGeometry(0.278, 22, 12, 0, Math.PI * 2, 0, 1.15)), hair, 0, 0.015, -0.022);
+    if (style === 'headscarf') {
+      const cloth = blend(top, 0xffffff, 0.35);
+      part(h, G('scarfcap', () => new THREE.SphereGeometry(0.295, 22, 16, 0, Math.PI * 2, 0, 1.08)), cloth, 0, 0.012, -0.012);
+      part(h, G('scarfback', () => new THREE.SphereGeometry(0.295, 22, 16, Math.PI * 0.78, Math.PI * 1.44, 0.9, 1.65)), new THREE.MeshLambertMaterial({ color: cloth, side: THREE.DoubleSide }), 0, 0.012, -0.012);
+      part(h, cyl(0.14, 0.33, 0.34, 18), cloth, 0, -0.33, -0.01);
     } else {
-      part(head, G('hhair', () => new THREE.SphereGeometry(0.272, 20, 12, 0, Math.PI * 2, 0, 1.15)), hair, 0, 0.015, -0.025);
-      const straw = looks.straw = group(head);
-      part(straw, cyl(0.52, 0.52, 0.035, 26), 0xe8c66a, 0, 0.2, 0);
-      part(straw, cyl(0.22, 0.27, 0.19, 18), 0xe8c66a, 0, 0.31, 0);
-      part(straw, cyl(0.263, 0.268, 0.045, 18), 0xec6a8f, 0, 0.245, 0);
+      cap();
+      if (style === 'long') { part(h, sph(0.27, 18, 14), hair, 0, -0.02, -0.075).scale.set(1.06, 1.08, 0.86); part(h, cyl(0.22, 0.15, 0.48, 16), hair, 0, -0.27, -0.15).scale.z = 0.55; [-1, 1].forEach(s => part(h, sph(0.085, 10, 10), hair, s * 0.225, -0.1, 0.03).scale.set(0.65, 2, 0.8)); }
+      if (style === 'bun') part(h, sph(0.13, 14, 12), hair, 0, 0.25, -0.14);
+      if (style === 'ponytail') { part(h, sph(0.085, 10, 10), hair, 0, 0.08, -0.27); part(h, cyl(0.075, 0.02, 0.42, 10), hair, 0, -0.13, -0.33).rotation.x = 0.28; }
+      if (style === 'curly') for (let i = 0; i < 22; i++) { const a = i * 2.4, r = i < 8 ? 0.15 : 0.255, y = i < 8 ? 0.23 : 0.13 - (i % 3) * 0.08, z = Math.sin(a) * r - 0.03; if (i < 8 || z < 0.13) part(h, sph(0.085, 9, 8), hair, Math.cos(a) * r, y, z); }
     }
     const props = { can: group(arms[1], 0, -0.6, 0.06), tool: group(arms[1], 0, -0.56, 0.05), food: group(arms[1], 0, -0.55, 0.07), rod: group(arms[1], 0, -0.52, 0.03) };
     part(props.rod, cyl(0.012, 0.022, 1.5), 0x8a5632, 0, -0.62, 0.34).rotation.x = -0.5; part(props.rod, cyl(0.004, 0.004, 0.8, 4), 0xffffff, 0, -1.25, 0.9);
@@ -69,8 +66,7 @@
     const ringo = part(hats.crown, G('crownring', () => new THREE.TorusGeometry(0.23, 0.025, 6, 20)), 0x4fa35a, 0, 0.21, 0); ringo.rotation.x = Math.PI / 2;
     for (let i = 0; i < 8; i++) { const a = i / 8 * Math.PI * 2; part(hats.crown, sph(0.05, 7, 6), i % 2 ? hatM : 0xffd666, Math.cos(a) * 0.235, 0.22, Math.sin(a) * 0.235); }
     for (const k in hats) hats[k].visible = false;
-    const o = { topM, shoeM, hatM, hats, baseHat: looks.straw, baseTop: top, baseShoe: her ? 0x7a3f55 : 0x5a3b28, root, body, legs, arms, head, eyes, brows, mouth, flush, mark, steam, props, looks, who, phase: 0, px: null, pz: null };
-    setLook(o, scarf);
+    const o = { topM, shoeM, hatM, hats, baseTop: top, baseShoe: shoe, root, body, legs, arms, head, eyes, brows, mouth, flush, mark, steam, props, looks, who, phase: 0, px: null, pz: null };
     return o;
   }
   function setWear(o, w) {
@@ -79,9 +75,7 @@
     o.topM.color.setHex(top ? top.col : o.baseTop); o.shoeM.color.setHex(shoes ? shoes.col : o.baseShoe);
     for (const k in o.hats) o.hats[k].visible = k === hat;
     if (hat && it(hat)) o.hatM.color.setHex(it(hat).col);
-    if (o.baseHat) o.baseHat.visible = !hat;
   }
-  function setLook(o, scarf) { if (o.looks.hair) { o.looks.hair.visible = !scarf; o.looks.scarf.visible = !!scarf; } }
 
   /* 0 calm, 1 annoyed, 2 furious */
   function rage(p, act) {
@@ -101,7 +95,7 @@
     if (act === 'flinch') m = 'open';
     for (const k in o.mouth) o.mouth[k].visible = k === m;
     o.mouth.open.scale.setScalar(act === 'yell' ? 1.9 : 1);
-    const shut = act === 'sleep' || act === 'kiss' || !p.alive || (t + (o.who === 'l' ? 1.7 : 0)) % 4.2 < 0.13;
+    const shut = act === 'sleep' || act === 'kiss' || !p.alive || (t + (o.who === 'p2' ? 1.7 : 0)) % 4.2 < 0.13;
     const lid = p.energy < 25 ? 0.5 : mad ? 0.7 : act === 'flinch' ? 1.2 : 1;
     o.eyes.forEach(e => e.scale.y = shut ? 0.1 : lid);
     const sad = p.happiness < 30 || p.hunger < 20 || act === 'flinch', tilt = mad ? 0.24 + mad * 0.14 : upset ? 0.3 : 0;
@@ -128,7 +122,9 @@
     const r = o.root, b = o.body;
     if (o.px === null || Math.hypot(at.x - o.px, at.z - o.pz) > 4) { o.px = at.x; o.pz = at.z; }
     const k = 1 - Math.pow(pose ? 1e-9 : 0.0001, dt); o.px += (at.x - o.px) * k; o.pz += (at.z - o.pz) * k;
-    r.position.set(o.px, 0, o.pz);
+    const high = pose && pose.y !== undefined ? pose.y : p.y || 0; // the storey, or part-way up a staircase
+    o.py = o.py === undefined || Math.abs(high - o.py) > 1.2 ? high : o.py + (high - o.py) * Math.min(1, dt * 14);
+    r.position.set(o.px, o.py, o.pz);
     let turn = (anim === 'flinch' ? Math.atan2(q.x - at.x, q.z - at.z) : at.rot) - r.rotation.y; turn = Math.atan2(Math.sin(turn), Math.cos(turn)); r.rotation.y += turn * Math.min(1, dt * 10);
     /* reset pose */
     b.position.set(0, 0, 0); b.rotation.set(0, 0, 0); o.head.rotation.set(0, 0, 0);
@@ -160,16 +156,19 @@
     } else if (anim === 'flinch') {
       b.rotation.x = -0.17; b.position.z = -0.12; o.arms.forEach((x, i) => { x.rotation.x = -1.35; x.rotation.z = (i ? -1 : 1) * 0.25; }); o.head.rotation.x = 0.12; o.head.rotation.z = 0.14;
     } else if (anim === 'idle') {
-      b.position.y = s(t * 2) * 0.008; o.head.rotation.y = s(t * 0.6 + (o.who === 'l' ? 2 : 0)) * 0.35; o.head.rotation.x = p.happiness < 30 || p.depressed ? 0.3 : 0;
+      b.position.y = s(t * 2) * 0.008; o.head.rotation.y = s(t * 0.6 + (o.who === 'p2' ? 2 : 0)) * 0.35; o.head.rotation.x = p.happiness < 30 || p.depressed ? 0.3 : 0;
     } else if (anim === 'sit' || anim === 'bathe') {
       b.position.y = anim === 'bathe' ? -0.25 : -0.12; o.legs.forEach(x => x.rotation.x = -1.45); o.arms.forEach(x => x.rotation.x = -0.5); o.head.rotation.z = s(t) * 0.06;
-      if (anim === 'bathe') { r.position.set(D.spots.bath.x, 0.1, -13.1); r.rotation.y = 0; o.arms[1].rotation.x = -2 + s(t * 6) * 0.3; }
+      if (anim === 'bathe' && a && a.type === 'bathe') { r.position.set(D.spots.bath.x, 0.1, -13.1); r.rotation.y = 0; o.arms[1].rotation.x = -2 + s(t * 6) * 0.3; }
       const doingNow = a && a.type === 'engaged' ? S.chars[LG.actions.other(o.who)].act : a;
       if (doingNow && doingNow.type === 'date') b.position.y = -0.47;
       if (a && a.type === 'relax') r.position.x = -10.72;
     } else if (anim === 'sleep') {
       const lie = a && a.type === 'sleep' ? D.spots.bed.lie[o.who] : null;
-      if (lie) r.position.set(lie.x, 0.62, lie.z + 0.75); else r.position.y = 0.22;
+      const own = a && a.type === 'bunk' && a.stage === 'do' ? S.build.find(q => q.id === a.target) : null; // in a bed you placed yourself
+      if (lie) r.position.set(lie.x, 0.62, lie.z + 0.75);
+      else if (own) r.position.set(D.grid.x0 + own.i * 2 + 1, own.lv * D.grid.storey + 0.62, D.grid.z0 + own.j * 2 + 1.75);
+      else r.position.y += 0.22;
       r.rotation.y = 0; b.rotation.x = -Math.PI / 2; b.position.z = s(t * 1.6) * 0.01;
     } else if (anim === 'eat') {
       o.props.food.visible = true; o.arms[1].rotation.x = -1.7 + s(t * 5) * 0.45; o.arms[1].rotation.z = -0.25; o.head.rotation.x = 0.12;
@@ -227,5 +226,5 @@
     else if (p.mode === 'sad') o.head.rotation.x = 0.45;
   }
 
-  LG.chars3d = { setWear, person, animal, animatePerson, animateAnimal, setLook, M, sph, cyl, box, cone, part, group };
+  LG.chars3d = { setWear, person, animal, animatePerson, animateAnimal, M, sph, cyl, box, cone, part, group };
 })(globalThis.LG = globalThis.LG || {});

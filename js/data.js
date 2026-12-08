@@ -2,11 +2,11 @@
 (function (LG) {
   'use strict';
   const crops = {
-    carrot:     { e: '🥕', n: 'Carrot',     cost: 5,  grow: 360,  sell: 10, food: 20, joy: 3,  thirst: 4 },
+    carrot:     { e: '🥕', n: 'Carrot',     cost: 5,  grow: 360,  hardy: true, sell: 10, food: 20, joy: 3,  thirst: 4 },
     tomato:     { e: '🍅', n: 'Tomato',     cost: 8,  grow: 540,  sell: 18, food: 22, joy: 3,  thirst: 10 },
     strawberry: { e: '🍓', n: 'Strawberry', cost: 12, grow: 720,  sell: 28, food: 16, joy: 12, thirst: 8 },
     sunflower:  { e: '🌻', n: 'Sunflower',  cost: 10, grow: 660,  sell: 22, food: 4,  joy: 14, thirst: 0, flower: true },
-    potato:     { e: '🥔', n: 'Potato',     cost: 9,  grow: 840, sell: 24, food: 34, joy: 2,  thirst: 0 },
+    potato:     { e: '🥔', n: 'Potato',     cost: 9,  grow: 840, hardy: true, sell: 24, food: 34, joy: 2,  thirst: 0 },
     corn:       { e: '🌽', n: 'Corn',       cost: 14, grow: 1100, sell: 38, food: 32, joy: 4,  thirst: 3 },
     pumpkin:    { e: '🎃', n: 'Pumpkin',    cost: 22, grow: 1900, sell: 70, food: 45, joy: 8,  thirst: 5 }
   };
@@ -75,18 +75,18 @@
     { id: 'fridge',  n: 'Fridge',       x: -0.6,  z: -4.8,  w: 0.8, d: 0.8, h: 1.6,  col: 0xdfeaf2 }
   ];
   const spots = {
-    bed:     { h: { x: -10.8, z: -11.2 }, l: { x: -9.8, z: -11.2 }, lie: { h: { x: -10.95, z: -12.7 }, l: { x: -9.85, z: -12.7 } } },
+    bed:     { p1: { x: -10.8, z: -11.2 }, p2: { x: -9.8, z: -11.2 }, lie: { p1: { x: -10.95, z: -12.7 }, p2: { x: -9.85, z: -12.7 } } },
     bath:    { x: -6,    z: -12.1, face: Math.PI },
     bench:   { x: -2,    z: -12.2, face: Math.PI },
-    sofa:    { h: { x: -10.1, z: -6.2 }, l: { x: -10.1, z: -7.1 }, face: Math.PI / 2 },
-    table:   { h: { x: -7.3, z: -7 }, l: { x: -4.7, z: -7 } },
+    sofa:    { p1: { x: -10.1, z: -6.2 }, p2: { x: -10.1, z: -7.1 }, face: Math.PI / 2 },
+    table:   { p1: { x: -7.3, z: -7 }, p2: { x: -4.7, z: -7 } },
     counter: { x: -2,    z: -7.5,  face: Math.PI },
     sink:    { x: -1,    z: -7.5,  face: Math.PI },
     tidy:    { x: -6,    z: -5.2,  face: 0 },
     trough:  { x: -12,   z: 6.2,   face: Math.PI },
     water:   { x: -8,    z: 6.2,   face: Math.PI },
-    picnic:  { h: { x: 6.6, z: 9 }, l: { x: 8.2, z: 9 } },
-    fishing: { h: { x: 11.6, z: 6.2 }, l: { x: 10.2, z: 8 } }
+    picnic:  { p1: { x: 6.6, z: 9 }, p2: { x: 8.2, z: 9 } },
+    fishing: { p1: { x: 11.6, z: 6.2 }, p2: { x: 10.2, z: 8 } }
   };
   const petYard = { x0: -17, x1: -4, z0: 3, z1: 13, gate: [-11.5, -9.5] };
   const lake = { x: 15, z: 10, r: 4.5 };
@@ -106,7 +106,27 @@
     picnic: { n: 'Lakeside',    x: 10,  z: 9,    r: 14 }
   };
 
-  LG.data = { crops, goods, pets, difficulty, seasons, weather, bounds, rooms, walls, furniture, spots, petYard, lake, trees, bushes, fences, plotPos, places, MAX_PLOTS, START_PLOTS,
+  /* who the two adults can be: nothing here names anybody */
+  const identity = {
+    skinTones: ['#f6d7c0', '#eec1a0', '#e0ac69', '#c68642', '#b07a55', '#8d5524', '#6b3f24', '#4a2a18'],
+    hairStyles: { short: 'Short', long: 'Long', bun: 'Bun', curly: 'Curly', ponytail: 'Ponytail', headscarf: 'Headscarf' },
+    hairColors: ['#17120f', '#2c1e16', '#5a3a22', '#8d5b32', '#c9974f', '#e8cf8f', '#a33f2a', '#9aa0a8', '#5b4b9a'],
+    outfitColors: ['#3b82f6', '#ec6a8f', '#67c18c', '#ffb347', '#9b7ad6', '#e8605a', '#2d9c95', '#f2d15c', '#4a5568', '#f4f1e8'],
+    pronouns: {
+      they: { n: 'They/Them', subj: 'they', obj: 'them', poss: 'their', be: 'are', has: 'have' },
+      she: { n: 'She/Her', subj: 'she', obj: 'her', poss: 'her', be: 'is', has: 'has' },
+      he: { n: 'He/Him', subj: 'he', obj: 'him', poss: 'his', be: 'is', has: 'has' }
+    },
+    names: ('Alex Amara Andre Anika Arjun Ava Bianca Bruno Camila Carlos Chen Chloe Dana Daniel Deniz Elena Elif Emeka Emma Farah Felix Gabriel Grace Hana Hugo Ines Isaac Ivy Jamal Jin ' +
+      'Jonas Julia Kai Kamala Kenji Lara Leo Lina Luca Lucia Maya Mateo Mei Milo Mina Nadia Nia Nico Nora Omar Oscar Priya Quinn Rafael Rin Rosa Sam Sana Sofia Tariq Tessa Theo Uma Vera Wren Yara Yusuf Zoe').split(' '),
+    looks: {
+      p1: { skinTone: '#e0ac69', hairStyle: 'short', hairColor: '#2c1e16', outfitColor: '#3b82f6' },
+      p2: { skinTone: '#c68642', hairStyle: 'long', hairColor: '#17120f', outfitColor: '#ec6a8f' }
+    },
+    TITLE: 'Our Garden', NAME_MAX: 16, GARDEN_MAX: 24
+  };
+
+  LG.data = { identity, crops, goods, pets, difficulty, seasons, weather, bounds, rooms, walls, furniture, spots, petYard, lake, trees, bushes, fences, plotPos, places, MAX_PLOTS, START_PLOTS,
     DAYS_PER_SEASON: 7, MIN_PER_SEC: 1.5, MAX_PETS: 10 };
   LG.item = k => crops[k] || goods[k];
 })(globalThis.LG = globalThis.LG || {});

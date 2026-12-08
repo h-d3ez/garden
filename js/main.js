@@ -17,12 +17,14 @@
       manualSave: () => { app.save(); return St.save(app.state, store, app.mp.manualKey()); },
       manualLoad: () => { try { const t = store.getItem(app.mp.manualKey()); if (!t) return false; swap(St.parse(t)); return true; } catch (e) { return false; } },
       command: (name, args) => app.mp.command(name, args),
-      choose: who => { if (!St.choose(app.state, who)) return; app.world.view.follow = who; app.save(); ui.say(who === 'h' ? 'You are Hamdhan. Tap the ground to walk, or tap Liqah to say hello.' : 'You are Liqah. Tap the ground to walk, or tap Hamdhan to say hello.'); },
-      reset: () => { if (app.mp.active()) store.removeItem(app.mp.manualKey()); else [St.KEY, St.BACKUP, St.MANUAL, St.V1].forEach(k => store.removeItem(k)); swap(fresh()); },
+      choose: who => { if (!St.choose(app.state, who)) return; app.world.view.follow = who; app.save(); ui.say(LG.fill(app.state, 'You are {actor}. Tap the ground to walk, or tap {partner} to say hello.', who)); },
+      /* a new game, as filled in on the creator screen */
+      begin: d => { const S = app.state; St.setGarden(S, d.garden); for (const w of ['p1', 'p2']) St.setIdentity(S, w, d[w]); ui.closeModal(); app.choose(d.playAs); ui.render(); },
+      reset: () => { if (app.mp.active()) store.removeItem(app.mp.manualKey()); else [St.KEY, St.BACKUP, St.MANUAL].forEach(k => store.removeItem(k)); swap(fresh()); },
       restart: () => swap(fresh()),
-      askWho: () => ui.modal('Who will you play as?', 'The other one lives their own day: eating, sleeping, gardening and coming to find you. You can switch later in the Game menu.', ui.btn('👒 Hamdhan', 'choose', 'h', 'on') + ui.btn('🌸 Liqah', 'choose', 'l', 'on')),
+      askWho: () => ui.creator.openNew(),
       export: async () => {
-        const data = St.serialize(app.state), filename = 'liqahs-garden-save.json';
+        const data = St.serialize(app.state), filename = 'our-garden-save.json';
         if (window.claude && window.claude.use) { /* hosted page: downloads go through the viewer */
           try { const d = await window.claude.use('downloads'); if (d) { await d.save({ filename, data }); return; } } catch (e) { /* declined or unavailable */ }
           return ui.toast('The file was not saved');
@@ -48,11 +50,16 @@
     const audio = app.audio = LG.audio.create(store);
     ['pointerdown', 'keydown'].forEach(n => addEventListener(n, () => audio.unlock()));
     document.addEventListener('visibilitychange', () => audio.pause(document.hidden));
+    app.voice = LG.voice.create(store, audio);
     const ui = LG.ui.create(app);
     const mp = app.mp = LG.multiplayer.create(app, ui, store);
     app.swap = swap; app.over = over;
     /* a new garden inside a room keeps the players' characters */
-    function fresh() { const S = St.create(app.state.difficulty); if (mp.active()) { S.player = app.state.player; S.chosen = true; S.coop = app.state.coop; } return S; }
+    function fresh() {
+      const old = app.state, S = St.create(old.difficulty);
+      if (mp.active()) { S.player = old.player; S.chosen = true; S.coop = old.coop; S.garden = old.garden; for (const w of ['p1', 'p2']) St.setIdentity(S, w, old.chars[w]); }
+      return S;
+    }
     function swap(S) { mp.adopt(S); app.state = S; app.world.reset(); app.world.view.follow = S.player; ui.closeModal(); app.save(); if (S.gameOver) over(S.gameOver); ui.render(); }
     function over(text) {
       let saved = false; try { saved = !!store.getItem(mp.manualKey()); } catch (e) { /* ignore */ }
@@ -71,7 +78,6 @@
     if (!resuming) comeBack();
     if (!resuming && app.state.gameOver) over(app.state.gameOver);
     if (loaded.source === 'backup') ui.toast('The main save was damaged, so the backup was restored');
-    if (loaded.source === 'v1') ui.toast('Your original garden has been carried over');
     if (loaded.source === 'new' && loaded.problems.length) ui.toast('The old save could not be read, so this is a new garden');
     app.world.view.follow = app.state.player;
     mp.boot();
@@ -81,17 +87,27 @@
     canvas.addEventListener('pointerdown', e => { pts.set(e.pointerId, { x: e.clientX, y: e.clientY }); if (pts.size === 1) moved = 0; else moved = 99; pinch = 0; canvas.setPointerCapture(e.pointerId); });
     canvas.addEventListener('pointermove', e => {
       if (ui.build.building() && !pts.size) { const g = app.world.ground(e.clientX, e.clientY); app.world.preview(ui.build.mode(), g && LG.homestead.cellAt(g.x, g.z)); }
+      if (e.pointerType === 'mouse' && !pts.size && !ui.build.building() && performance.now() - lastHover > 60) { lastHover = performance.now(); app.world.hover(e.clientX, e.clientY); }
       const p = pts.get(e.pointerId); if (!p) return;
       const dx = e.clientX - p.x, dy = e.clientY - p.y; p.x = e.clientX; p.y = e.clientY;
       if (pts.size === 1) { moved += Math.abs(dx) + Math.abs(dy); if (moved > 8) app.world.orbit(dx, dy); }
       else { const [a, b] = [...pts.values()], d = Math.hypot(a.x - b.x, a.y - b.y); if (pinch && d) app.world.zoom(pinch / d); pinch = d; }
     });
+    let lastHover = 0;
     const up = e => {
       if (!pts.delete(e.pointerId) || e.type === 'pointercancel' || moved > 8 || pts.size) return;
       if (ui.build.building()) { const g = app.world.ground(e.clientX, e.clientY); if (g) { ui.build.tap(g); ui.render(); } return; }
-      const t = app.world.pick(e.clientX, e.clientY); if (!t) return;
-      if (t.kind === 'ground') { ui.close(); if (!LG.nav.blocked(t.x, t.z)) ui.run('walk', { x: t.x, z: t.z }); }
-      else ui.openMenu(t);
+      const placing = ui.furnish && (ui.furnish.place || ui.furnish.move);
+      const t = app.world.pick(e.clientX, e.clientY, placing); if (!t) return;
+      if (t.kind !== 'ground') app.world.mark(e.clientX, e.clientY);
+      if (ui.furnish && (ui.furnish.place || ui.furnish.move)) {
+        const f = ui.furnish;
+        if (t.kind !== 'ground') { ui.toast('Tap an empty bit of floor'); return; }
+        const lv = LG.nav.level(t.y || 0), r = f.place ? app.command('home', { op: 'fput', p: f.place, x: t.x, z: t.z, lv, r: 0 }) : app.command('home', { op: 'fmove', id: f.move, x: t.x, z: t.z, lv });
+        ui.toast(r.msg); if (r.ok) { app.save(); app.audio.play('good'); if (f.move || !app.state.furniture[f.place]) { f.place = f.move = null; } } return;
+      }
+      if (t.kind === 'ground') { ui.close(); if (!LG.nav.blocked(t.x, t.z, t.y)) ui.run('walk', { x: t.x, z: t.z, y: t.y || 0 }); }
+      else { if (t.kind === 'pet') { const q = app.state.pets.find(p => p.id === t.id); if (q) audio.animal(q.type, LG.estate.petSize(q)); } ui.openMenu(t); }
     };
     canvas.addEventListener('pointerup', up); canvas.addEventListener('pointercancel', up);
     canvas.addEventListener('wheel', e => { app.world.zoom(Math.exp(e.deltaY * 0.001)); e.preventDefault(); }, { passive: false });
@@ -113,7 +129,7 @@
       const th = app.world.view.th, x = (ix * Math.cos(th) + iz * Math.sin(th)) / n, z = (-ix * Math.sin(th) + iz * Math.cos(th)) / n;
       LG.actions.stop(S, me);
       const step = dt * (p.energy < 20 || p.hunger < 15 ? 1.9 : 3.2), nx = p.x + x * step, nz = p.z + z * step;
-      if (!LG.nav.blocked(nx, p.z)) p.x = nx; if (!LG.nav.blocked(p.x, nz)) p.z = nz;
+      if (!LG.nav.blocked(nx, p.z, p.y)) p.x = nx; if (!LG.nav.blocked(p.x, nz, p.y)) p.z = nz;
       p.rot = Math.atan2(x, z); app.world.people[me].manual = 0.1; app.world.view.follow = me; mp.drove(p);
     }
 
@@ -135,7 +151,7 @@
     try { const w = new Worker(URL.createObjectURL(new Blob(['setInterval(()=>postMessage(0),100)'], { type: 'text/javascript' }))); w.onmessage = beat; w.onerror = () => setInterval(beat, 100); }
     catch (e) { setInterval(beat, 100); }
 
-    const tags = { h: $('tagh'), l: $('tagl') };
+    const tags = { p1: $('tagp1'), p2: $('tagp2') };
     let last = performance.now(), t = 0, uiT = 0;
     function frame(now) {
       const dt = Math.min(0.1, Math.max(0, (now - last) / 1000)); last = now; t += dt;
@@ -143,10 +159,10 @@
         if (!document.hidden) {
           if (!mp.active() && !app.state.chosen && !app.state.gameOver && $('modal').hidden) app.askWho();
           if (app.speed && mp.simulates() && (mp.active() || $('modal').hidden)) LG.sim.advance(app.state, dt * LG.data.MIN_PER_SEC * app.speed);
-          drive(dt); gfx.frame(now); LG.homestead.sync(app.state);
+          drive(dt); audio.foley(app.state, dt); gfx.frame(now); LG.homestead.sync(app.state);
           const anims = app.world.update(app.state, t, dt, mp.poses());
-          for (const w in tags) { const r = app.world.people[w].root.position, s = app.world.screen(r.x, anims[w] === 'sleep' ? 1.5 : 2.3, r.z), el = tags[w]; el.hidden = !s.ok; el.style.transform = `translate(${s.x}px,${s.y}px) translate(-50%,-100%)`; const a = app.state.chars[w].act, words = mp.bubble(w); el.classList.toggle('talking', !!words); el.textContent = (w === 'h' ? 'Hamdhan' : 'Liqah') + (words ? ': ' + words : '') + (anims[w] === 'yell' || anims[w] === 'stomp' || app.state.chars[w].temper >= 70 && anims[w] !== 'sleep' ? ' 💢' : '') + (anims[w] === 'sleep' ? ' 💤' : anims[w] === 'hug' || anims[w] === 'kiss' ? ' 💕' : anims[w] === 'eat' ? ' 🍽️' : a && a.type === 'nap' ? ' 😵' : ''); }
-          uiT -= dt; if (uiT <= 0) { uiT = 0.35; ui.render(); audio.ambient(app.state); }
+          for (const w in tags) { const r = app.world.people[w].root.position, s = app.world.screen(r.x, r.y + (anims[w] === 'sleep' ? 1.5 : 2.3), r.z), el = tags[w]; el.hidden = !s.ok; el.style.transform = `translate(${s.x}px,${s.y}px) translate(-50%,-100%)`; const a = app.state.chars[w].act, words = mp.bubble(w); el.classList.toggle('talking', !!words); el.textContent = LG.name(app.state, w) + (words ? ': ' + words : '') + (anims[w] === 'yell' || anims[w] === 'stomp' || app.state.chars[w].temper >= 70 && anims[w] !== 'sleep' ? ' 💢' : '') + (anims[w] === 'sleep' ? ' 💤' : anims[w] === 'hug' || anims[w] === 'kiss' ? ' 💕' : anims[w] === 'eat' ? ' 🍽️' : a && a.type === 'nap' ? ' 😵' : ''); }
+          uiT -= dt; if (uiT <= 0) { uiT = 0.35; ui.render(); audio.ambient(app.state); app.voice.watch(app.state, ui.say.quiet); }
         }
       } catch (e) { console.error(e); fail('Something went wrong: ' + e.message + ' — reload to continue from your last save.'); return; }
       requestAnimationFrame(frame);

@@ -1,15 +1,24 @@
-# 🌱 Liqah’s Garden, version 2
+# 🌱 Our Garden, version 3
 
-A persistent 3D life sim grown from the original single-file game. It now covers core simulation, a wider world, separate inventories and shops, building, family, music and polish. See **Not built** and **Limitations** for what is still missing or unproven.
+A persistent 3D life sim grown from the original single-file game. It covers core simulation, a wider world, inventories and shops, building, upper floors, family, soil and plant care, music and voices. See **Limitations** for what is simple or unproven.
 
 ## Run it
 - Solo and multiplayer locally: `node build.js && node server/dev.js`, then visit `http://localhost:8787`.
-- Easiest for solo: open `dist/liqahs-garden.html` in Chrome, Edge, Firefox or Safari.
+- Easiest for solo: open `dist/our-garden.html` in Chrome, Edge, Firefox or Safari.
 - From source: open `index.html`, or serve the folder with `python3 -m http.server` and visit `http://localhost:8000`.
 - Internet is needed once to load three.js r128 (cdnjs) and the font.
 - After editing source: `node build.js`.
 
-## What is new
+## Newest additions
+- **Soil and disease:** plots are sandy, loam or clay, which changes growth and how fast they dry. Crops marked ★ like that soil. Tap a plot, then **Prepare soil** to change it or add compost (buy it, or craft it from wood). Plants can catch mildew, blight or pests, which spreads to neighbours: treat it with a remedy (seed shop) or pull the plant up. Nothing falls sick while you are away.
+- **Bridges:** a stream now runs along the north edge. Build the Forest or Garden bridge (20 wood, 12 stone each; tap the bridge site or use World) to reach the North meadow, with ore, old wood and rare blooms.
+- **Storage buildings:** pantry, shed and barn raise your storage limits. One that is still needed cannot be removed.
+- **Upper floors:** tap stairs and choose **Go upstairs**. You can walk about up there and use furniture; **Go downstairs** brings you back.
+- **Redecorating:** under Build, **Redecorate** changes the first house's wall colour, each room's floor and the colour of the main furniture, and adds plants, lamps, rugs, toy boxes and cribs in set places.
+- **Growing animals:** new animals start small and grow up, faster when well kept. Only grown birds lay eggs.
+- **Voices:** characters speak their lines and animals make calls. Turn Voices off in the Game menu.
+
+## Earlier additions
 - **World:** a forest with trees to chop, rocks, mushrooms and a sand bank; an **orchard** (open for 150 coins, six kinds of fruit tree); a **flower garden** (90 coins, twelve beds). Onions, herbs and five new flowers.
 - **Storage:** seven bags (food, seeds, animal supplies, materials, furniture, wardrobe, general), each with a limit, sorting and descriptions.
 - **Shops:** seeds and saplings, pets and equipment, furniture, building materials, clothing, general, and a trader with three new offers each day. Rare finds can be sold. Tools improve gathering and fishing.
@@ -24,7 +33,7 @@ A persistent 3D life sim grown from the original single-file game. It now covers
 - The guest's character starts walking as soon as you tap, and walkers are drawn ahead along their path to hide delay.
 - Old messages are dropped on a slow connection instead of queuing.
 - Scenery is merged to raise the frame rate, and Graphics: Automatic lowers quality if frames stay slow.
-- **Both players must reload after you deploy** (the protocol version changed).
+- **Both players must reload after you deploy** (the protocol version changed again with this update).
 - It has not been measured on your live site. If it still lags, check under Game for the connection delay and frames per second. A high delay points at the network: putting the Vercel function and Redis in a region near both players helps. A low frame rate points at the device: choose Graphics: Fast.
 
 ## Multiplayer
@@ -71,10 +80,11 @@ js/state.js           versioned save, validation, backup, migration
 js/nav.js             pathfinding around walls, furniture, fences, lake
 js/economy.js         storage limits and trading
 js/relationship.js    relationship values, memories, dialogue
-js/actions.js         every activity, shared by you and Liqah
-js/ai.js              Liqah's decision system
+js/actions.js         every activity, shared by you and your partner
+js/ai.js              the partner's decision system
 js/catalog.js         wider-world items, areas, building pieces
 js/homestead.js       gathering, orchard, shops, building, family
+js/estate.js          soil, disease, bridges, upper floors, redecorating, animal growth
 js/sim.js             time, needs, weather, plants, animals, offline progress
 js/characters.js      3D people and animals, animation
 js/world.js           3D environment, camera, picking
@@ -82,6 +92,7 @@ js/world2.js          forest, orchard, buildings and children in 3D
 js/ui.js              menus and HUD
 js/ui2.js             storage, shops, building, family, map
 js/audio.js           music, ambient sound and effects
+js/voice.js           spoken lines
 js/main.js            startup, input, saving
 js/transport.js       relay address, WebSocket and two-tab transports
 js/net.js             host and guest protocol, validation, interpolation
@@ -97,7 +108,7 @@ tests/                rule tests, browser tests, scene previews, your original f
 Everything lives under one global, `LG`. The simulation files never touch the screen, so they run headless in tests.
 
 ## Choosing a character
-A new garden asks whether you play **Hamdhan** or **Liqah**. The other one is run by the AI with the same needs and rules. You can switch at any time under Game, then Play as. In the notes below, "Liqah" as the AI character means whichever one you did not pick.
+A new garden opens a creator: name the garden, name each of the two characters (or press Randomize), pick pronouns, skin, hair, outfit and voice, and choose which one you play as. The other is run by the AI. Everything can be changed later with the mirror button in People. You can switch who you play under Game, then Play as. Below, “the partner” means whichever one you did not pick.
 
 ## Controls
 | Action | Desktop | Phone |
@@ -118,7 +129,7 @@ A new garden asks whether you play **Hamdhan** or **Liqah**. The other one is ru
 - **Time:** at normal speed 1 real second is 1.5 game minutes, so a day lasts 16 minutes. Seasons last 7 days. Weather changes every 3 to 9 game hours.
 - **Needs:** hunger, thirst, energy, hygiene and social fall over time. Empty hunger or thirst drains health. Empty energy makes a character collapse. Low needs and a dirty house drain happiness. Long unhappiness causes depression (slower movement, weaker joy and sleep) until mood stays good for 8 hours.
 - **Difficulty:** Relaxed has slow needs and no deaths. Normal can be fatal. Survival is faster and harsher. Dry plants die (not in Relaxed). Neglected animals die in Survival and are taken by a rescue in Normal.
-- **Liqah:** every option (drink, eat, cook, sleep, bathe, harvest, water, plant, clear, feed animals, wash, play, tidy, approach Hamdhan, craft, rest, stroll) gets a score from her needs, the world and the hour. She takes the best possible one, walks there, and is interrupted by critical hunger or thirst. The People panel shows why she is doing it. She can buy bread and pet food from the shared coins.
+- **The AI partner:** every option (drink, eat, cook, sleep, bathe, harvest, water, plant, clear, feed animals, wash, play, tidy, approach the other character, craft, rest, stroll) gets a score from its needs, the world and the hour. It takes the best possible one, walks there, and is interrupted by critical hunger or thirst. The People panel shows why she is doing it. It can buy bread and pet food from the shared coins.
 - **Relationship:** love, affection, trust and relationship happiness. Talking, hugs, kisses, gifts, picnics and shared meals raise them, with less effect when repeated quickly. Long absence and missed chores lower them and can start an argument, which you end by apologising.
 - **Orchard:** a tree needs water and time to mature, then fruits repeatedly except in winter. Fertilizer speeds up plots and beds.
 - **Gathering:** each tree, rock or patch needs time to recover.
@@ -126,26 +137,64 @@ A new garden asks whether you play **Hamdhan** or **Liqah**. The other one is ru
 - **Children:** pregnancy takes 3 game days, the baby stage 3 and the toddler stage 5. The AI partner helps care for them.
 - **Farming:** 12 plots, expandable to 24, plus 12 flower beds. Growth depends on water, plant health and season. Rain waters the soil. A healthy harvest returns one seed.
 - **Saving:** automatic every 5 seconds and when you leave, with a backup copy. Manual save/load, file export/import, reset with confirmation. A save from your original game is converted on first load if it is in the same browser storage (same site address or file location rules).
-- **Time away:** 1 real minute counts as 2 game minutes, up to 2 game days. Needs fall at half rate, both characters look after basic needs, Liqah keeps up chores, and nobody dies.
+- **Time away:** 1 real minute counts as 2 game minutes, up to 2 game days. Needs fall at half rate, both characters look after basic needs, the partner keeps up chores, and nobody dies.
 
 ## Tests
 ```
-node --test tests/*.test.js          # 63 rule and multiplayer tests
+node --test tests/*.test.js          # 82 rule and multiplayer tests
 python3 tests/browser.py             # interface test, desktop and phone size; needs Playwright
 python3 tests/browser_mp.py          # two browsers playing together
 python3 tests/preview.py shots       # scene pictures through a simple stand-in renderer
 ```
 three.js could not be downloaded in the build environment. The browser tests use a stand-in that draws nothing; the preview uses a simple software renderer that shows shapes and layout only. **Real 3D lighting, shadows, performance, tap accuracy and animation have not been seen running.**
 
-## Not built
-- Soil types and plant disease.
-- Bridges and separate storage buildings (cabinets add storage instead).
-- Walking up to upper floors: they can be built and seen, but nobody can climb to them or use furniture there.
-- Redecorating the original house: new building and furniture go on the building land.
-- Animals growing from young to adult.
-- Voices.
+## Version 3 status
+**Phase 1 (done):** the game is "Our Garden", with no personal names, generic `p1` and `p2` slots, and the creator and mirror. Old saves from earlier versions do not carry over.
+
+**Phase 2 (done, new in this build):**
+- **Cooking:** the 🍳 Kitchen tab holds a cookbook of 25 recipes. Cook at the stove (tap the counter) or over the campfire in the garden (tap it; it will not light in rain). Five dishes are campfire only. Meals restore much more than raw food and give a buff for 5 to 7 game hours: 👟 Swift Steps (+20% walking speed), ⚡ Energized (30% slower energy drain), 🧣 Warmth (no winter cold, like a coat), 💞 Romantic Spark (+25% closeness from time together, while either of you has it). Milk and honey are sold in the General shop. The partner now cooks recipes too.
+- **Machines:** buy from the Furniture shop and place on the building grid: Beehive (honey, twice as fast with a growing flower bed within 10 paces, 6 stored at most), Cheese press (2 milk to cheese), Preserve jars (2 of one fruit to jam), Loom (2 wool or cotton to cloth, 8 hours). Tap a machine to start it or collect. Wool and cotton are bought in the Materials shop. Cloth is sewn into a Woven tunic or Cosy knit (Build, crafting).
+- **Fishing:** 15 species. The lake (south) and the north stream (cross a bridge; tap the lake and pick the stream) have different fish, depending on season, time of day and weather. The Silver eel and Rainbow trout appear only in rain. The Kitchen > Fish tab has a fish book, the daily trader (rare fish pay 1.8x, today's wanted fish 2.6x) and your ponds. A Garden pond holds 4 fish and an Aquarium 3 (indoors); they appear in the 3D model.
+- **Festivals:** on the last day of every season (Spring Flower Bloom Show, Summer Harvest and Fishing Fair, Autumn Grand Cook-Off, Winter Lantern Festival) you can enter one item in Kitchen > Festival. It is judged against three local rivals. Everyone gets coins; first place also gets a placeable trophy and a prize (rare seeds, or the Chef jacket or Lantern cape). The lantern is crafted from wood and glass.
+- **Companion dogs and cats:** the dogs and cats from the pet shop now follow the characters around (they walk round walls using the same paths as people), eat from a Pet bowl when hungry, sleep on a ground-floor rug at night and cheer people up (social and happiness) when they are near.
+
+**Phase 3 (done, new in this build):**
+- **Partner focus** (People panel): Balanced, Farm & Garden, Animals & Foraging, Home & Family bias what the AI partner picks. The partner climbs stairs, uses upstairs beds and bookshelves, tends orchard and flower beds and cooks.
+- **Family:** a placeable Picnic Blanket for shared outdoor meals, storytime and yard play for babies and toddlers, and kids who follow you, water nearby flowers and pet animals.
+- **Free indoor placement:** furniture now goes anywhere on a built floor of any storey (quarter-pace snapping, rotate, move, put away, no overlapping solid pieces, never on a person, never in a doorway or over stairs). Up to 120 pieces. The built-in furniture of the first house stays fixed.
+- **Greenhouse:** pick Greenhouse among the ready-made houses (wood, stone and glass), or build with Glass wall, Glass roof and Planter bed. In winter nights frost hurts every tender crop outside (carrots and potatoes are hardy); a glass-roofed room whose every edge is closed by a wall, window or door is sheltered, so crops and flowers in its planter beds are safe, keep growing and do not get rained on (water them). The AI partner plants in empty greenhouse beds.
+
+**Phase 4 (done, new in this build):**
+- **Easier tapping:** if a tap lands on bare ground, the nearest small thing (plant, animal, stairs, bush, tree, resource) within about a thumb's width on screen is chosen instead. A yellow ring appears under whatever the mouse hovers over, and flashes where you tap.
+- **Crowd separation:** free-moving people, children and animals gently drift apart instead of stacking; anyone busy at a task, asleep or on another floor is left alone.
+- **Particles:** water droplets while watering, dark spores over sick plants, smoke over the stove or campfire while cooking, and fireflies on warm clear nights (off on the Low graphics setting).
+- **Sound:** the music now passes through a warm low-pass filter. Footsteps (grass outside, wood indoors and upstairs), axe and pickaxe blows, splashes, sizzling and coin chimes are generated live. Only things within about 14 paces make sound.
+- **Honest limits for Phase 4:** the particles and the selection ring were checked to run without errors but the software preview cannot draw point sprites, so nobody has seen them; the sound has only been tested against a mock audio context, nobody has heard it. There is no chimney model: cooking smoke rises from the stove spot.
+
+## Growing children, bedtimes and hired help
+
+**Growing up.** Children pass through baby, toddler, child and teen (a day is 1440 game minutes, a season 7 days). Babies and toddlers never do chores. Children (2 a day) water, plant, collect eggs, fill the feeder and bowl and tidy up; teens (4 a day) also harvest, pick and water trees, feed, play with and read to younger siblings, and clear dead plants. They do real work through the same actions the parents use, and develop a small daily routine.
+
+**Beds.** Each child has an assigned bed or crib (shown on the Family card, changeable), a bedtime and a wake time that depend on stage. At bedtime they walk to their bed, lie down in it and wake on their own. A parent can tuck a child in or wake them; the AI partner will tuck children in too. A child with no bed of their own uses the parents' big bed, and never sleeps on the floor while a bed exists. Bed assignment, `tucked`, chore counts and sleep state are saved and validated on load.
+
+**Staff (Staff tab).** Eight jobs: farm worker, gardener, animal caretaker, house cleaner, cook, builder and maintenance, household helper, childcare assistant. At most 6 workers, 2 per job. Hiring costs one day's wage as an agency fee; wages are paid each evening; a worker unpaid for three days quits. Three shifts (6–14, 8–16, 14–22). Workers appear at the gate, walk to real jobs found from the real state, do them with the game's own actions (cooks use your stored food, builders gather materials), gain skill, and walk home at the end of the shift. Hiring, firing and changing hours work for both players in multiplayer through the host.
+
+**Honest limits.**
+- Workers and chore-doing children act through a temporary stand-in character so the existing action rules apply. Their work speed is not tuned against the parents' speed.
+- A child asleep in an upstairs bed is carried between floors rather than climbing stairs.
+- Worker and child figures reuse the people model, so they look like smaller or recoloured adults. Their rendering was checked with the stand-in 3D library and screenshots, not with a real GPU.
+- Cook and builder balance (how much food or material they produce per wage) is untested over a long game.
+- Workers are not yet counted in the personal-space separation that keeps the family from overlapping, so a worker can briefly overlap someone.
+- Tests: `tests/growing.test.js`, `tests/staff.test.js` (headless), `tests/browser_staff.py` (UI).
 
 ## Limitations
+- Pronouns change the words in spoken and written lines; a few older message lines still avoid pronouns altogether.
+- The first house's built-in furniture can be recoloured but not moved. Extra indoor items go anywhere free; they count for comfort, cribs and toys.
+- Bridges can only be built at the two marked sites.
+- Storage buildings add room to the shared bags; they do not hold separate contents.
+- You go upstairs by tapping stairs; the keyboard does not climb them. Children and animals stay on the ground floor. The AI partner follows you up when needed but does not pick upstairs furniture on its own.
+- The AI partner treats sick plants and uses compost, but never builds bridges or changes soil types.
+- Voices use the speech voices on your device, so they differ between phones and computers; with none, you hear a murmur. Nobody has listened to them.
 - Multiplayer: two players only. If the host's phone suspends the browser, the room pauses until they return.
 - Multiplayer has been tested with the local server on one computer, not on a live Vercel deployment, with a real Redis, or over a slow network. The `ws` and `redis` packages were replaced by stand-ins in tests.
 - Animals move freely inside the yard without pathfinding. Characters, children and animals can overlap.
@@ -153,3 +202,5 @@ three.js could not be downloaded in the build environment. The browser tests use
 - Sound and music have been checked for errors only; nobody has listened to them.
 - Prices, growth times and family pacing are not balanced by long human play.
 - Saves stay in one browser. Use export to move them.
+- Phase 2 limits: there are no cows or sheep, so milk, wool and cotton come from the market. Festivals are a judged entry, not a mini-game. Machines do not glow when ready (tap them to see). Companion pets stay on the ground floor, and only a ground-floor rug counts for sleeping. The north stream is only reachable once a bridge is built. None of the new models, animation or sounds has been looked at in a real 3D browser, only in my software preview.
+- Phase 3 limits: the first house's built-in furniture cannot be moved; furniture placement has no ghost preview (tap a spot, and a message says why it failed); there is no cancel button for a pending placement (pick another piece or tap Furniture layout again). A greenhouse planter needs its south side open and only works as a frost shelter when its glass roof is sealed by walls, windows or doors. Frost only affects outdoor tender crops on winter nights and is not applied while you are away.

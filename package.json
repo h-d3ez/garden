@@ -1,5 +1,5 @@
 {
-  "name": "liqahs-garden",
+  "name": "our-garden",
   "private": true,
   "scripts": {
     "build": "node build.js",

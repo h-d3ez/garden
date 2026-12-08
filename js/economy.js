@@ -4,7 +4,9 @@
   const D = LG.data;
   const CAP = { food: 100, seeds: 80, supplies: 60, materials: 300, furniture: 40, wardrobe: 30, general: 60 };
   const total = (S, bag) => Object.values(S[bag]).reduce((a, b) => a + b, 0);
-  const cap = (S, bag) => CAP[bag] + ((bag === 'materials' || bag === 'general') && S.build ? S.build.filter(b => b.p === 'cabinet').length * 40 : 0);
+  /* cabinets and the separate storage buildings add room */
+  const bonus = (b, bag) => b.p === 'cabinet' ? bag === 'materials' || bag === 'general' ? 40 : 0 : D.pieces && D.pieces[b.p] && D.pieces[b.p].store && D.pieces[b.p].store[bag] || 0;
+  const cap = (S, bag) => CAP[bag] + (S.build || []).reduce((n, b) => n + bonus(b, bag), 0);
   const room = (S, bag) => Math.max(0, cap(S, bag) - total(S, bag));
   const has = (S, bag, k, n = 1) => (S[bag][k] || 0) >= n;
   function add(S, bag, k, n = 1) {
@@ -71,5 +73,5 @@
     LG.emit(S, 'toast', noSeeds ? 'A neighbour left bread and carrot seeds at the door.' : 'A neighbour left some bread at the door.');
     return true;
   }
-  LG.economy = { cap, CAP, total, room, has, add, take, buy, sell, sellExtras, plotCost, aid };
+  LG.economy = { cap, CAP, bonus, total, room, has, add, take, buy, sell, sellExtras, plotCost, aid };
 })(globalThis.LG = globalThis.LG || {});

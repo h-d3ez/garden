@@ -18,7 +18,7 @@
   function die(S, who, cause) {
     const p = S.chars[who];
     A.stop(S, who); p.alive = false;
-    S.gameOver = A.NAME[who] + ' died of ' + cause + ' on day ' + LG.clock(S).day + '.';
+    S.gameOver = LG.name(S, who) + ' died of ' + cause + ' on day ' + LG.clock(S).day + '.';
     LG.emit(S, 'gameover', S.gameOver);
   }
 
@@ -29,7 +29,7 @@
     const k = h * d.decay * (off ? 0.5 : 1);
     p.hunger = c(p.hunger - k * (asleep ? 1.6 : 3.6));
     p.thirst = c(p.thirst - k * (asleep ? 2 : 4.8));
-    if (!asleep) p.energy = c(p.energy - k * 4.6);
+    if (!asleep) p.energy = c(p.energy - k * 4.6 * (p.buffs && p.buffs.energized > 0 ? 0.7 : 1));
     p.hygiene = c(p.hygiene - k * (asleep ? 0.8 : 2.1));
     if (!asleep) p.social = c(p.social - k * 2.6);
     if (!asleep) p.creativity = c(p.creativity - k * 1.8);
@@ -67,30 +67,42 @@
     if (p.happiness < 20) { p.lowMood += m * (off ? 0.25 : 1); p.goodMood = 0; }
     else if (p.happiness > 50) { p.goodMood += m; p.lowMood = Math.max(0, p.lowMood - m); }
     else p.goodMood = 0;
-    if (!p.depressed && p.lowMood >= d.depressAfter) { p.depressed = true; LG.emit(S, 'toast', A.NAME[who] + ' has become depressed. Time, care and company will help.'); R.log(S, A.NAME[who] + ' became depressed'); }
-    if (p.depressed && p.goodMood >= 480) { p.depressed = false; p.lowMood = 0; LG.emit(S, 'toast', A.NAME[who] + ' is feeling like themselves again.'); R.remember(S, A.NAME[who] + ' came through a hard time'); }
+    if (!p.depressed && p.lowMood >= d.depressAfter) { p.depressed = true; LG.emit(S, 'toast', LG.name(S, who) + ' has become depressed. Time, care and company will help.'); R.log(S, LG.name(S, who) + ' became depressed'); }
+    if (p.depressed && p.goodMood >= 480) { p.depressed = false; p.lowMood = 0; LG.emit(S, 'toast', LG.name(S, who) + ' is feeling more like ' + LG.poss(S, who) + ' old self again.'); R.remember(S, LG.name(S, who) + ' came through a hard time'); }
 
     if (p.health <= 0 && d.deaths) { die(S, who, p.thirst <= 0 ? 'dehydration' : p.hunger <= 0 ? 'starvation' : 'neglect'); return; }
     if (p.energy <= 0 && !asleep && !(p.act && (p.act.type === 'sleep' || p.act.type === 'nap'))) {
       A.stop(S, who);
       p.act = { type: 'nap', stage: 'do', path: [], t: 0 };
-      LG.emit(S, 'toast', A.NAME[who] + ' collapsed from exhaustion');
+      LG.emit(S, 'toast', LG.name(S, who) + ' collapsed from exhaustion and must rest where ' + LG.subj(S, who) + ' ' + LG.pron(S, who).be);
     }
   }
 
+  let warnedDay = -1;
   function plots(S, m) {
     const se = D.seasons[LG.clock(S).season], w = D.weather[S.weather.type], d = D.difficulty[S.difficulty], off = S.offline;
-    LG.allPlots(S).forEach(([, p]) => {
+    const Es = LG.estate;
+    LG.allPlots(S).forEach(([i, p]) => {
+      if (p.immune > 0) p.immune = Math.max(0, p.immune - m);
       if (!p.crop || p.dead) return;
-      p.water = c(p.water + (w.rain * m) - (m * 0.12 * w.dry * se.dry * (off ? 0.5 : 1)));
+      const warm = Es.sheltered(S, i);   /* glass keeps rain and frost out, and holds the warmth */
+      p.water = c(p.water + (warm ? 0 : w.rain * m) - (m * 0.12 * (warm ? 0.7 : w.dry) * se.dry * D.soils[Es.soilOf(i, p)].drain * (off ? 0.5 : 1)));
+      const frost = !warm && LG.clock(S).season === 3 && (LG.clock(S).hour >= 21 || LG.clock(S).hour < 7) && !D.crops[p.crop].hardy;
+      if (frost && !off) {
+        p.health = c(p.health - m * 0.2 * d.harm);
+        if (S.difficulty === 'relaxed') p.health = Math.max(p.health, 10);
+        if (p.health <= 0) { p.dead = true; p.sick = ''; LG.emit(S, 'toast', 'Frost killed a ' + D.crops[p.crop].n.toLowerCase() + ' plant ❄️'); return; }
+        if (warnedDay !== LG.clock(S).day) { warnedDay = LG.clock(S).day; LG.emit(S, 'toast', 'Frost tonight ❄️ Carrots and potatoes are hardy; shelter the rest in a greenhouse.'); }
+      }
       if (p.water > 8) {
-        p.growth = Math.min(D.crops[p.crop].grow, p.growth + m * se.grow * (p.fert ? 1.5 : 1) * (p.water > 35 ? 1 : 0.6) * (p.health / 100 * 0.5 + 0.5));
-        p.health = c(p.health + m * 0.06);
+        p.growth = Math.min(D.crops[p.crop].grow, p.growth + m * (warm ? Math.max(se.grow, 0.85) : se.grow) * Es.growth(i, p) * (p.fert ? 1.5 : 1) * (p.water > 35 ? 1 : 0.6) * (p.health / 100 * 0.5 + 0.5));
+        if (!p.sick) p.health = c(p.health + m * 0.06);
       } else {
         p.health = c(p.health - m * 0.11 * d.harm);
         if (off || S.difficulty === 'relaxed') p.health = Math.max(p.health, 10);
-        if (p.health <= 0) { p.dead = true; LG.emit(S, 'toast', 'A ' + D.crops[p.crop].n.toLowerCase() + ' plant died of thirst 🥀'); }
+        if (p.health <= 0) { p.dead = true; p.sick = ''; LG.emit(S, 'toast', 'A ' + D.crops[p.crop].n.toLowerCase() + ' plant died of thirst 🥀'); }
       }
+      if (!p.dead) Es.disease(S, i, p, m);
     });
   }
 
@@ -111,9 +123,11 @@
       if (!d.deaths) p.health = Math.max(p.health, d.healthFloor);
       if (p.health <= 0) { S.pets.splice(i, 1); LG.emit(S, 'toast', p.name + (S.difficulty === 'survival' ? ' died of neglect.' : ' was too neglected and was taken in by a rescue.')); R.change(S, { harmony: -8, trust: -6 }); R.log(S, 'Lost ' + p.name + ' to neglect'); continue; }
 
-      if (D.pets[p.type].eggs && !p.hasEgg && p.hunger > 40 && p.thirst > 30 && p.health > 60) { p.egg += m; if (p.egg >= 900) { p.egg = 0; p.hasEgg = true; } }
+      LG.estate.grow(S, p, m);
+      if (D.pets[p.type].eggs && LG.estate.petStage(p) === 2 && !p.hasEgg && p.hunger > 40 && p.thirst > 30 && p.health > 60) { p.egg += m; if (p.egg >= 900) { p.egg = 0; p.hasEgg = true; } }
       if (p.happiness > 65 && p.affection > 45) { p.found += m; if (p.found >= 720) { p.found = 0; S.coins += 3; LG.emit(S, 'toast', p.name + ' found 🪙3 for you!'); } }
 
+      if (D.pets[p.type].companion && LG.kitchen.companion(S, p, m)) continue;
       /* behaviour */
       p.timer -= m;
       if (p.timer <= 0) {
@@ -146,7 +160,7 @@
 
   function relationship(S, m) {
     const h = m / 60, d = D.difficulty[S.difficulty].decay;
-    const l = S.chars.l, me = S.chars.h;
+    const l = S.chars.p2, me = S.chars.p1;
     S.rel.apartFor += m * (S.offline ? 0.25 : 1);
     if (S.rel.apartFor > 600) R.change(S, { affection: -h * 0.9 * d, harmony: -h * 0.8 * d });
     R.change(S, { affection: -h * 0.15 * d });
@@ -155,6 +169,25 @@
       R.startArgument(S, S.rel.apartFor > 600 ? 'You’ve been ignoring me.' : S.house.clean < 40 ? 'The house is a mess.' : 'I’m carrying too much on my own.');
     if (S.rel.argument) R.change(S, { harmony: -h * 0.6, affection: -h * 0.4 });
     if (S.rel.harmony < 8) R.change(S, { love: -h * 0.5 });
+  }
+
+  /* soft separation: people, children and animals that are free to move drift apart instead of stacking on one spot.
+     Anyone busy at a spot (eating, sleeping, working), asleep, or on another floor stays exactly where they are. */
+  function separate(S, m) {
+    const who = [];
+    for (const id of ['p1', 'p2']) { const p = S.chars[id]; if (p.alive && (!p.act || p.act.stage === 'walk')) who.push({ o: p, r: 0.34 }); }
+    for (const k of S.kids) if (k.mode === 'idle' || k.mode === 'play') who.push({ o: k, r: 0.3, kid: true });
+    for (const q of S.pets) if (q.mode === 'idle' || q.mode === 'sad') who.push({ o: q, r: 0.26 });
+    const n = who.length; if (n < 2) return;
+    for (let a = 0; a < n; a++) for (let b = a + 1; b < n; b++) {
+      const A1 = who[a], B1 = who[b], dx = B1.o.x - A1.o.x, dz = B1.o.z - A1.o.z, lim = A1.r + B1.r, d2 = dx * dx + dz * dz;
+      if (d2 >= lim * lim || Math.abs((A1.o.y || 0) - (B1.o.y || 0)) > 1) continue;
+      const d = Math.sqrt(d2) || 0.001, nx = d < 0.01 ? 1 : dx / d, nz = d < 0.01 ? 0 : dz / d, push = Math.min(0.06 * m, (lim - d) * 0.25);
+      for (const [e, s] of [[A1, -1], [B1, 1]]) {
+        const x = e.o.x + nx * push * s, z = e.o.z + nz * push * s, y = e.o.y || 0;
+        if (!LG.nav.blocked(x, z, y)) { e.o.x = x; e.o.z = z; }
+      }
+    }
   }
 
   function tick(S, m) {
@@ -167,12 +200,13 @@
     if (after.day !== before.day) { endOfDay(S); S.chores.day = after.day; }
     if (after.season !== before.season) LG.emit(S, 'toast', D.seasons[after.season].n + ' has arrived ' + D.seasons[after.season].e);
     S.house.clean = c(S.house.clean - m / 60 * 0.9 * (S.offline ? 0.4 : 1));
-    for (const w of ['h', 'l']) character(S, w, m, S.offline);
+    for (const w of ['p1', 'p2']) character(S, w, m, S.offline);
     if (S.gameOver) return;
-    plots(S, m); pets(S, m); relationship(S, m); LG.homestead.tick(S, m);
+    plots(S, m); pets(S, m); relationship(S, m); LG.homestead.tick(S, m); LG.kitchen.tick(S, m); LG.staff.tick(S, m);
     if (!S.coop) LG.ai.think(S, A.other(S.player), false); // with two real players nobody is run by the AI
     if (S.offline) LG.ai.think(S, S.player, true); // while you are away your character looks after only basic needs
-    A.update(S, 'h', m); A.update(S, 'l', m);
+    A.update(S, 'p1', m); A.update(S, 'p2', m);
+    separate(S, m);
     LG.economy.aid(S);
   }
   /* advance by any amount in small, stable steps */

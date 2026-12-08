@@ -4,12 +4,18 @@
   'use strict';
   const D = LG.data, A = LG.actions, E = LG.economy;
 
+  const FOCUS = { balanced: null, farm: 'farm', animals: 'animals', home: 'home' };
+  const CAT = { plant: 'farm', water: 'farm', harvest: 'farm', treat: 'farm', clear: 'farm', amend: 'farm', pickTree: 'farm', waterTree: 'farm', tend: 'farm',
+    fillFeed: 'animals', fillWater: 'animals', collect: 'animals', washPet: 'animals', playPet: 'animals', forage: 'animals', fish: 'animals', fishAt: 'animals', gather: 'animals',
+    clean: 'home', cook: 'home', cookAt: 'home', feedKid: 'home', washKid: 'home', playKid: 'home', teachKid: 'home', tuckKid: 'home', storyKid: 'home', yardKid: 'home', picnic: 'home', study: 'home', lounge: 'home', craft: 'home' };
   const OUTBURSTS = ['yell', 'stomp', 'storm'];
   const urgency = (v, from) => v >= from ? 0 : (from - v) / from;
 
   function options(S, who, selfCareOnly) {
     const p = S.chars[who], c = LG.clock(S), out = [];
     const add = (score, why, type, target, extra) => out.push({ score, why, type, target, extra });
+    /* a real recipe beats the plain two-ingredient meal when the basket allows one */
+    const dish = LG.kitchen.cookable(S).filter(d => d.where === 'any' && !(S.food[d.id] > 1))[0];
     const night = c.hour >= 22 || c.hour < 6, wet = S.weather.type === 'rain' || S.weather.type === 'storm';
 
     /* survival needs */
@@ -17,12 +23,14 @@
     if (p.hunger < 55) {
       const s = 40 + urgency(p.hunger, 55) * 80;
       if (A.bestFood(S, who)) add(s, 'I’m hungry', 'eat');
-      if (p.hunger > 25 && A.ingredients(S).length === 2 && S.food.meal < 1) add(s + 4, 'I’ll cook us something proper', 'cook');
+      if (p.hunger > 25 && dish) add(s + 5, 'I’ll cook ' + dish.n.toLowerCase() + ' for us', 'cookAt', dish.id);
+      else if (p.hunger > 25 && A.ingredients(S).length === 2 && S.food.meal < 1) add(s + 4, 'I’ll cook us something proper', 'cook');
     }
     if (p.energy < 25) add(45 + urgency(p.energy, 25) * 70, 'I’m exhausted', 'sleep');
     if (night && p.energy < 88) add(66, 'It’s bedtime', 'sleep');
     if (p.hygiene < 40) add(35 + urgency(p.hygiene, 40) * 40, 'I need a bath', 'bathe');
     if (selfCareOnly) return out;
+    const base = out.length;
 
     /* anger */
     const since0 = S.rel.cool['rage' + who];
@@ -39,9 +47,16 @@
         if (!q.crop) return;
         const near = -LG.dist(p, D.plotPos(i)) * 0.15;
         if (q.dead) add(24 + near, 'That plant didn’t make it', 'clear', i);
+        else if (q.sick && E.has(S, 'supplies', 'remedy')) add(52 + near, 'The ' + D.crops[q.crop].n.toLowerCase() + ' looks ill', 'treat', i);
         else if (q.growth >= D.crops[q.crop].grow) add(44 + near, 'The ' + D.crops[q.crop].n.toLowerCase() + ' is ready', 'harvest', i);
         else if (q.water < 40 && !wet) add(38 + (40 - q.water) * 0.8 + near, 'The ' + D.crops[q.crop].n.toLowerCase() + ' is thirsty', 'water', i);
       });
+      if (S.unlocks.flowers && c.hour < 18) {
+        const bed = S.beds.findIndex(q => !q.crop), fk = Object.keys(S.seeds).filter(s => S.seeds[s] > 0 && D.crops[s] && D.crops[s].flower)[0];
+        if (bed >= 0 && fk) add(26, 'The flower bed is empty', 'plant', bed + 100, fk);
+      }
+      { const gk = Object.keys(S.gplots || {}).find(k => !S.gplots[k].crop && LG.estate.sheltered(S, +k + 200)), sk = Object.keys(S.seeds).filter(s => S.seeds[s] > 0 && D.crops[s])[0];
+        if (gk !== undefined && sk) add(LG.clock(S).season === 3 ? 42 : 30, 'The greenhouse bed is empty', 'plant', +gk + 200, sk); }
       const empty = S.plots.findIndex(q => !q.crop);
       if (empty >= 0 && c.hour < 18) {
         const k = Object.keys(S.seeds).filter(s => S.seeds[s] > 0 && D.crops[s]).sort((a, b) => S.seeds[b] - S.seeds[a])[0];
@@ -62,11 +77,13 @@
         if (c.hour >= 6 && c.hour < 20) add(28, 'Maybe the fish are biting', 'fish');
       }
       if (S.house.clean < 65) add(25 + (65 - S.house.clean) * 0.7, 'The house is getting messy', 'clean');
-      if (c.hour >= 17 && c.hour < 20 && S.food.meal < 2 && A.ingredients(S).length === 2) add(30, 'Time to make dinner', 'cook');
+      if (c.hour >= 17 && c.hour < 20 && dish) add(31, 'Time to make ' + dish.n.toLowerCase(), 'cookAt', dish.id);
+    else if (c.hour >= 17 && c.hour < 20 && S.food.meal < 2 && A.ingredients(S).length === 2) add(30, 'Time to make dinner', 'cook');
     }
     LG.homestead.aiOptions(S, who, add);
+    LG.estate.aiOptions(S, who, add);
     /* the player: approach only when they are free */
-    const h = S.chars[A.other(who)], them = A.NAME[A.other(who)];
+    const h = S.chars[A.other(who)], them = LG.name(S, A.other(who));
     if (h.alive && !h.act && !night) {
       const since = S.time - (S.rel.cool.approach === undefined ? -9999 : S.rel.cool.approach);
       if (since > 240) {
@@ -82,6 +99,9 @@
       if (p.happiness < 70 || p.energy < 50) add(13 + (70 - p.happiness) * 0.3, 'I’ll rest a while', 'relax');
       if (S.pets.length) { const q = S.pets[Math.floor(LG.rand(S) * S.pets.length)]; add(13 + LG.rand(S) * 6, 'Visiting ' + q.name, 'playPet', q.id); }
     }
+    /* Partner Focus: what the partner leans towards when nothing is urgent. Needs and emergencies (scores of 60 and up) never yield. */
+    const lean = FOCUS[S.focus];
+    if (lean) for (const o of out) { const cat = CAT[o.type]; if (cat && o.score < 60) o.score += cat === lean ? 12 : -3; }
     return out;
   }
 
@@ -107,7 +127,7 @@
   function interrupt(S, who) {
     const p = S.chars[who], a = p.act;
     if (!a || a.type === 'nap' || a.type === 'engaged' || a.social) return;
-    if (['eat', 'drink', 'cook'].includes(a.type)) return;
+    if (['eat', 'drink', 'cook', 'cookAt'].includes(a.type)) return;
     if (p.thirst < 15) A.stop(S, who);
     else if (p.hunger < 15 && A.bestFood(S, who)) A.stop(S, who);
   }
@@ -115,9 +135,10 @@
   /* The AI character buys bread from the shared purse rather than starve. */
   function provisions(S, who) {
     const p = S.chars[who];
-    if (p.hunger < 30 && !A.bestFood(S, who) && E.buy(S, 'good', 'bread').ok) { p.thought = 'I bought some bread'; LG.emit(S, 'toast', A.NAME[who] + ' bought bread 🍞'); }
-    if (E.room(S, 'food') < 6) { const r = E.sellExtras(S, 8); if (r.ok) LG.emit(S, 'toast', A.NAME[who] + ': ' + r.msg.toLowerCase()); }
-    if (!E.total(S, 'seeds') && S.coins >= 40 && S.plots.some(q => !q.crop)) { for (let i = 0; i < 4; i++) E.buy(S, 'seed', 'carrot'); LG.emit(S, 'toast', A.NAME[who] + ' bought carrot seeds 🥕'); }
+    if (p.hunger < 30 && !A.bestFood(S, who) && E.buy(S, 'good', 'bread').ok) { p.thought = 'I bought some bread'; LG.emit(S, 'toast', LG.name(S, who) + ' bought bread 🍞'); }
+    if (E.room(S, 'food') < 6) { const r = E.sellExtras(S, 8); if (r.ok) LG.emit(S, 'toast', LG.name(S, who) + ': ' + r.msg.toLowerCase()); }
+    if (!E.has(S, 'supplies', 'remedy') && S.coins >= 40 && LG.allPlots(S).some(([, q]) => q.sick) && LG.homestead.command(S, who, { op: 'shop', kind: 'supplies', k: 'remedy', n: 1 }).ok) LG.emit(S, 'toast', LG.name(S, who) + ' bought plant remedy 🧴');
+    if (!E.total(S, 'seeds') && S.coins >= 40 && S.plots.some(q => !q.crop)) { for (let i = 0; i < 4; i++) E.buy(S, 'seed', 'carrot'); LG.emit(S, 'toast', LG.name(S, who) + ' bought carrot seeds 🥕'); }
     if (S.pets.length && S.yard.feed < 2 && !E.has(S, 'supplies', 'petfood') && !E.has(S, 'food', 'carrot') && S.coins >= 40) E.buy(S, 'good', 'petfood');
   }
 

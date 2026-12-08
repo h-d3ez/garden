@@ -1,4 +1,4 @@
-/* node build.js  ->  dist/index.html and dist/liqahs-garden.html (the whole game in one file)
+/* node build.js  ->  dist/index.html and dist/our-garden.html (the whole game in one file)
    and dist/page.html (same, without the outer document tags).
    Optional: LG_RELAY_URL=wss://host/path node build.js  to use a relay on another server. */
 const fs = require('fs'), path = require('path');
@@ -12,7 +12,7 @@ if (relay) {
   html = html.replace("'__LG_RELAY_URL__'", () => "'" + relay + "'");
 }
 fs.mkdirSync(path.join(__dirname, 'dist'), { recursive: true });
-for (const f of ['index.html', 'liqahs-garden.html']) fs.writeFileSync(path.join(__dirname, 'dist', f), html);
+for (const f of ['index.html', 'our-garden.html']) fs.writeFileSync(path.join(__dirname, 'dist', f), html);
 const head = html.match(/<title>[\s\S]*?<\/style>/)[0], body = html.match(/<body>([\s\S]*)<\/body>/)[1];
 // page.html is for sandboxed previews that block WebSockets, so it offers two-tab rooms only
 fs.writeFileSync(path.join(__dirname, 'dist/page.html'), (head + body).replace("'__LG_RELAY_URL__'", "'none'"));

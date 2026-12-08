@@ -60,7 +60,7 @@
     WebGLRenderer: class { constructor(o) { this.canvas = o.canvas; this.shadowMap = {}; window.__frames = 0; } setPixelRatio() {} setSize() {} render(s, c) { window.__frames++; window.__scene = s; if (window.__shoot) { window.__shoot = false; draw(this.canvas, s, c); window.__shot = true; } } },
     Scene: O, Group: O, PerspectiveCamera: Cam, Fog: class { constructor(c) { this.color = new Color(c); } }, HemisphereLight: class extends Light { constructor(a, b, i) { super(a, i); this.kind = 'hemi'; } }, DirectionalLight: class extends Light { constructor(c, i) { super(c, i); this.kind = 'sun'; } }, PointLight: Light,
     Mesh, Points: class extends O { constructor(g, m) { super(); this.geometry = g; this.material = m; } }, Sprite: class extends O {}, SpriteMaterial: Mat, CanvasTexture: class {}, BufferAttribute: Attr, Float32BufferAttribute: class extends Attr { constructor(a) { super(a, 3); } }, BufferGeometry: Geo,
-    CylinderGeometry: Cyl, SphereGeometry: Sphere, BoxGeometry: Box, ConeGeometry: Cone, TorusGeometry: Torus, MeshLambertMaterial: Mat, MeshPhongMaterial: Mat, PointsMaterial: Mat,
+    RingGeometry: class extends Torus { constructor(a, b) { super((a + b) / 2, (b - a) / 2, 4, 16); } }, Box3: class { constructor() { this.min = { x: 0, y: 0, z: 0 }; this.max = { x: 0, y: 0, z: 0 }; } setFromObject() { return this; } isEmpty() { return true; } getCenter(v) { return v; } }, CylinderGeometry: Cyl, SphereGeometry: Sphere, BoxGeometry: Box, ConeGeometry: Cone, TorusGeometry: Torus, MeshLambertMaterial: Mat, MeshBasicMaterial: Mat, MeshPhongMaterial: Mat, PointsMaterial: Mat,
     Raycaster: class { constructor() { this.ray = { intersectPlane: () => null }; } setFromCamera() {} intersectObjects() { return []; } }
   };
 })();

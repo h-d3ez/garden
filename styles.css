@@ -66,8 +66,17 @@ section{border-top:1px solid var(--line);padding:9px 0 4px;margin-top:8px}
 .modal .row{flex-wrap:wrap}
 .tag.talking{white-space:normal;max-width:220px;width:max-content;text-align:center;border-radius:12px;z-index:2}
 .fatal{position:fixed;inset:20% 10% auto;background:#fff;color:#2d2440;border-radius:16px;padding:20px;text-align:center;z-index:20}
+/* character creator */
+.modal .sheet.wide{width:min(720px,100%)}
+.creator{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(260px,100%),1fr));gap:10px}
+.who{border:2px solid var(--line);border-radius:14px;padding:4px 10px 8px;min-width:0}
+.who h3{margin:6px 0}
+.field .row{margin-top:4px;flex-wrap:wrap}.field .row input{flex:1;min-width:110px;width:auto;margin:0}
+.sw{width:30px;height:30px;border-radius:50%;border:2px solid var(--line);padding:0;cursor:pointer}
+.sw.on{outline:3px solid var(--ink);outline-offset:1px}
+.slider{display:flex;align-items:center;gap:8px;margin-top:6px}.slider input{flex:1;min-width:0}
 @media(max-width:640px){
- h1{display:none}header{justify-content:center}#top{justify-content:center}.pill{padding:4px 8px;font-size:.8rem}
+ h1{font-size:.95rem;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}header{justify-content:center}#top{justify-content:center}.pill{padding:4px 8px;font-size:.8rem}
  #hud{top:auto;bottom:calc(118px + env(safe-area-inset-bottom,0px));flex-direction:row;left:8px;right:8px;width:auto}
  .card{flex:1;min-width:0;padding:6px 8px}.card .bar{margin:1px 0}.card .bar span{height:6px}
  .panel{left:8px;right:8px;width:auto;top:calc(var(--head,68px) + 6px);z-index:5}
@@ -75,7 +84,7 @@ section{border-top:1px solid var(--line);padding:9px 0 4px;margin-top:8px}
  .popup{bottom:calc(122px + env(safe-area-inset-bottom,0px))}
  .toast{bottom:auto;top:calc(150px + env(safe-area-inset-top,0px))}
 }
-@media(max-height:520px) and (min-width:641px){h1{display:none}header{justify-content:flex-end}.say{left:auto;right:10px;transform:none;max-width:calc(100% - 340px)}.panel{bottom:calc(64px + env(safe-area-inset-bottom,0px))}#hud{width:310px;flex-direction:row;align-items:flex-start}.card{flex:1;min-width:0}.card .bar{margin:1px 0}.card small{display:none}}
+@media(max-height:520px) and (min-width:641px){h1{font-size:.85rem;max-width:200px;overflow:hidden;text-overflow:ellipsis}header{justify-content:flex-end}.say{left:auto;right:10px;transform:none;max-width:calc(100% - 340px)}.panel{bottom:calc(64px + env(safe-area-inset-bottom,0px))}#hud{width:310px;flex-direction:row;align-items:flex-start}.card{flex:1;min-width:0}.card .bar{margin:1px 0}.card small{display:none}}
 @media(prefers-reduced-motion:reduce){.bar i,.toast{transition:none}}
 
 /* storage, shops, building and family */

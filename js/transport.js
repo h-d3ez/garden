@@ -39,7 +39,7 @@
 
   /* Two tabs of the same browser: needs no server. Handy for trying multiplayer. */
   function tabs({ room, onUp, onMessage }) {
-    const ch = new BroadcastChannel('liqahs-garden-' + room);
+    const ch = new BroadcastChannel('our-garden-' + room);
     let open = true;
     ch.onmessage = e => { if (open && e.data && typeof e.data === 'object') onMessage(e.data); };
     setTimeout(() => open && onUp(), 0);

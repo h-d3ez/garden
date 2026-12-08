@@ -3,13 +3,13 @@
   'use strict';
   function create(app, ui, store) {
     const St = LG.state, Net = LG.net, T = LG.transport, A = LG.actions;
-    const SESSION = 'lg-mp-session', ROOM = c => 'liqahs-garden-room-' + c, UNDO = St.KEY + '-before-copy';
+    const SESSION = 'lg-mp-session', ROOM = c => 'our-garden-room-' + c, UNDO = St.KEY + '-before-copy';
     const sess = { get: k => { try { return sessionStorage.getItem(k); } catch (e) { return null; } }, set: (k, v) => { try { v === null ? sessionStorage.removeItem(k) : sessionStorage.setItem(k, v); } catch (e) { /* private mode */ } } };
     const read = k => { try { const t = store.getItem(k); return t ? St.parse(t) : null; } catch (e) { return null; } };
     const id = sess.get('lg-mp-id') || Net.makeId(); sess.set('lg-mp-id', id);
     let room = null; // { code, role, via, net, hadGuest }
     let soloSpeed = 1, lastStatus = '';
-    const bubbles = { h: null, l: null };
+    const bubbles = { p1: null, p2: null };
 
     const saveKey = () => ROOM(room.code) + (room.role === 'host' ? '-host' : '-mirror');
     const savedRoom = code => read(ROOM(code) + '-host') || read(ROOM(code) + '-mirror');
@@ -29,18 +29,18 @@
         onPeer: here => { // host only
           const S = app.state, g = A.other(S.player);
           A.stop(S, g); S.coop = here; S.chars[g].thought = ''; room.partner = here;
-          ui.toast(here ? A.NAME[g] + ' has joined' : A.NAME[g] + '’s player left. The AI takes over until they return.');
+          ui.toast(here ? LG.name(S, g) + ' has joined' : LG.name(S, g) + '’s player left. The AI looks after ' + LG.obj(S, g) + ' until then.');
         },
         apply: (S, speed) => { // guest only
           const before = app.state.gameOver, first = !room.partner;
           const switched = S.player !== app.state.player;
           room.partner = true; app.speed = speed; app.state = S;
-          if (!first && switched) { app.world.view.follow = S.player; ui.toast('You are now ' + A.NAME[S.player]); }
-          if (first) { app.world.reset(); app.world.view.follow = S.player; ui.closeModal(); ui.say('You are ' + A.NAME[S.player] + ' in room ' + room.code); app.save(); }
+          if (!first && switched) { app.world.view.follow = S.player; ui.toast('You are now ' + LG.name(S, S.player)); }
+          if (first) { app.world.reset(); app.world.view.follow = S.player; ui.closeModal(); ui.say('You are ' + LG.name(S, S.player) + ' in room ' + room.code); app.save(); }
           if (S.gameOver && (first || !before)) app.over(S.gameOver); else if (!S.gameOver && before) ui.closeModal();
         },
         selectedSeed: () => app.state.coop ? app.state.selectedSeed : null,
-        onResult: r => { if (r.msg && (!r.ok || ['buy', 'sell', 'home', 'discard'].includes(r.name))) ui.toast(r.msg); },
+        onResult: r => { if (r.msg && (!r.ok || ['buy', 'sell', 'home', 'discard', 'identity', 'kitchen', 'staff'].includes(r.name))) ui.toast(r.msg); },
         onEvent: (type, text) => type === 'say' ? ui.say(text) : ui.toast(text)
       };
       const net = room.net = (role === 'host' ? Net.host : Net.guest)({ id, hooks });
@@ -67,6 +67,7 @@
       if (from === 'copy' && solo.gameOver) return ui.toast('That garden has ended. Choose a new one.');
       const state = from === 'copy' ? St.parse(St.serialize(solo)) : St.create(solo.difficulty);
       state.player = solo.player;
+      if (from !== 'copy') { state.garden = solo.garden; for (const w of ['p1', 'p2']) St.setIdentity(state, w, solo.chars[w]); }
       hostWith(state, Net.makeCode(), via);
     }
     function join(code, via) {
@@ -81,7 +82,7 @@
     function leaveRoom(keepSession) {
       if (!room) return;
       if (room.role === 'host' || room.partner) app.save();
-      room.net.close(); room = null; bubbles.h = bubbles.l = null; $('chat').hidden = true;
+      room.net.close(); room = null; bubbles.p1 = bubbles.p2 = null; $('chat').hidden = true;
       if (!keepSession) { sess.set(SESSION, null); setUrl(null); }
     }
     function restoreSolo() {
@@ -93,7 +94,7 @@
 
     function statusText() {
       if (!room) return '';
-      const s = room.net.status(), partner = A.NAME[A.other(app.state.player)];
+      const s = room.net.status(), partner = LG.name(app.state, A.other(app.state.player));
       if (s === 'connecting') return 'Connecting to the server…';
       if (s === 'rejected') return room.net.reason();
       if (room.role === 'host') return s === 'live' ? partner + ' is here' : 'Waiting for the other player. The AI is playing ' + partner + ' for now.';
@@ -128,7 +129,7 @@
     }
     const via = () => ($('mpvia') && $('mpvia').value === 'tabs') ? 'tabs' : defaultVia();
 
-    function heard(who, text) { bubbles[who] = { text, until: Date.now() + 6000 }; ui.say(A.NAME[who] + ': ' + text); }
+    function heard(who, text) { bubbles[who] = { text, until: Date.now() + 6000 }; ui.say(LG.name(app.state, who) + ': ' + text); }
     function openChat() { if (!room) return; $('chat').hidden = false; $('chattext').focus(); }
     $('chat').addEventListener('submit', e => {
       e.preventDefault(); const box = $('chattext');

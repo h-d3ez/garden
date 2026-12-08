@@ -18,13 +18,13 @@
     if (last === undefined || S.time - last >= cooldown) return 1;
     return Math.max(0.1, (S.time - last) / cooldown * 0.6);
   }
-  const heat = (S, v) => { for (const w of ['h', 'l']) S.chars[w].temper = clamp(S.chars[w].temper + v); };
+  const heat = (S, v) => { for (const w of ['p1', 'p2']) S.chars[w].temper = clamp(S.chars[w].temper + v); };
   function startArgument(S, why) {
     if (S.rel.argument) return;
     S.rel.argument = true; change(S, { harmony: -12, trust: -4, affection: -5 }); heat(S, 40);
     log(S, 'Argued: ' + why); remember(S, 'We argued: ' + why);
     if (S.coop) LG.emit(S, 'toast', 'Tension at home. Someone should apologise.');
-    else LG.emit(S, 'say', (S.player === 'h' ? 'Liqah' : 'Hamdhan') + ': “We need to talk. ' + why + '”');
+    else LG.emit(S, 'say', LG.name(S, LG.actions.other(S.player)) + ': “' + LG.fill(S, '{partner}, we need to talk. ', LG.actions.other(S.player)) + why + '”');
   }
   function reconcile(S) {
     S.rel.argument = false; change(S, { harmony: 18, trust: 5, affection: 6 }); heat(S, -60);
@@ -32,16 +32,16 @@
   }
 
   const L = {
-    any: ['How are you, really?', 'Come and see what I noticed today.', 'I was just thinking about you.', 'Stay and talk a little?', 'What should we do next?', 'This little life of ours suits me.'],
+    any: ['How are you, really?', 'Come and see what I noticed today.', 'I was just thinking about you, {partner}.', 'Stay and talk a little?', 'What should we do next?', 'This little life of ours suits me.'],
     argument: ['I’m still upset. An apology would be a start.', 'I don’t want to fight, but I need you to listen.', 'Can we fix this, please?'],
     hungry: ['I can’t think about anything but food right now.', 'My stomach is staging a protest.', 'Could we eat something soon?', 'If you’re cooking, I’m first in line.'],
     tired: ['I’m so sleepy I might nap standing up.', 'It’s been a long one. Bed is calling.', 'Talk to me gently, I’m half asleep.'],
     sad: ['I’ve been feeling a bit low lately.', 'Stay with me for a minute?', 'Everything feels heavier today.', 'I miss how we used to laugh.'],
     unwell: ['I don’t feel well at all.', 'I need rest and a proper meal.'],
-    morning: ['Good morning, you. Did you sleep well?', 'The garden smells lovely this early.', 'Breakfast first, then the world.', 'I like mornings when you’re in them.'],
+    morning: ['Good morning, {partner}. Did you sleep well?', 'The garden smells lovely this early.', 'Breakfast first, then the world.', 'I like mornings when you’re in them.'],
     afternoon: ['The plants are drinking up the sun.', 'What are you working on this afternoon?', 'We should sit by the lake later.', 'You’ve got soil on your nose.'],
-    evening: ['The sky is doing that soft pink thing.', 'Tell me the best part of your day.', 'An evening like this needs company.', 'Dinner together?'],
-    night: ['It’s late. Come to bed soon.', 'The house is so quiet at night.', 'Goodnight thoughts: I’m glad you’re here.'],
+    evening: ['The sky is doing that soft pink thing.', 'Tell me the best part of your day, {partner}.', 'An evening like this needs company.', 'Dinner together?'],
+    night: ['It’s late, {partner}. Come to bed soon.', 'The house is so quiet at night.', 'Goodnight thoughts: I’m glad you’re here.'],
     rain: ['I love the sound of rain on the leaves.', 'No watering needed today. Thank you, sky.', 'Rainy days are for blankets.'],
     winter: ['It’s cold out. Stay warm.', 'The garden grows slowly in winter. We can wait.'],
     loved: ['I’d plant a whole field for you.', 'Home is wherever you are.', 'Every harvest tastes better with you.', 'You’re my favourite part of this place.'],
@@ -68,14 +68,14 @@
     if (last && /gift/i.test(last.t)) out.push('gift');
     return out;
   }
-  function line(S, who = 'l') {
+  function line(S, who = 'p2') { // the line, with names filled in
     let all = pools(S, who).flatMap(k => L[k]);
     let fresh = all.filter(t => !S.rel.recent.includes(t));
     if (!fresh.length) fresh = all.filter(t => t !== S.rel.recent[S.rel.recent.length - 1]);
     if (!fresh.length) fresh = all;
     const t = fresh[Math.floor(LG.rand(S) * fresh.length)];
     S.rel.recent.push(t); S.rel.recent = S.rel.recent.slice(-14);
-    return t;
+    return LG.fill(S, t, who);
   }
   LG.rel = { change, log, remember, score, status, freshness, startArgument, reconcile, line };
 })(globalThis.LG = globalThis.LG || {});
